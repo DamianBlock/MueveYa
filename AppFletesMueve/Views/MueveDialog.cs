@@ -53,6 +53,23 @@ public static class MueveDialog
         await pagina.Navigation.PushModalAsync(dialogo, false);
         return await dialogo.Resultado;
     }
+
+    public static async Task<string?> PedirTextoAsync(
+        Page pagina,
+        string titulo,
+        string mensaje,
+        string confirmar = "Confirmar",
+        string cancelar = "Cancelar",
+        string? placeholder = null,
+        int maxLength = 0,
+        Keyboard? teclado = null,
+        TipoDialogoMueve tipo = TipoDialogoMueve.Informacion)
+    {
+        var dialogo = new MueveEntradaDialogPage(
+            titulo, mensaje, confirmar, cancelar, placeholder, maxLength, teclado, tipo);
+        await pagina.Navigation.PushModalAsync(dialogo, false);
+        return await dialogo.Resultado;
+    }
 }
 
 internal sealed class MueveDialogPage : ContentPage
@@ -329,6 +346,165 @@ internal sealed class MueveSeleccionDialogPage : ContentPage
         finally
         {
             _resultado.TrySetResult(opcion);
+        }
+    }
+
+    private static (string Icono, Color Color, Color FondoIcono) Estilo(TipoDialogoMueve tipo) => tipo switch
+    {
+        TipoDialogoMueve.Exito => ("✓", Color.FromArgb("#15803D"), Color.FromArgb("#DCFCE7")),
+        TipoDialogoMueve.Advertencia => ("!", Color.FromArgb("#C2410C"), Color.FromArgb("#FFEDD5")),
+        TipoDialogoMueve.Error => ("×", Color.FromArgb("#B91C1C"), Color.FromArgb("#FEE2E2")),
+        _ => ("i", Color.FromArgb("#1565C0"), Color.FromArgb("#DBEAFE"))
+    };
+}
+
+internal sealed class MueveEntradaDialogPage : ContentPage
+{
+    private readonly TaskCompletionSource<string?> _resultado =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly Entry _entrada;
+    private bool _cerrado;
+
+    public Task<string?> Resultado => _resultado.Task;
+
+    public MueveEntradaDialogPage(
+        string titulo,
+        string mensaje,
+        string textoConfirmar,
+        string textoCancelar,
+        string? placeholder,
+        int maxLength,
+        Keyboard? teclado,
+        TipoDialogoMueve tipo)
+    {
+        NavigationPage.SetHasNavigationBar(this, false);
+        BackgroundColor = Color.FromArgb("#92000000");
+        Padding = new Thickness(24);
+
+        var (icono, color, fondoIcono) = Estilo(tipo);
+        _entrada = new Entry
+        {
+            Placeholder = placeholder,
+            MaxLength = maxLength > 0 ? maxLength : int.MaxValue,
+            Keyboard = teclado ?? Keyboard.Default,
+            FontFamily = "OpenSansSemibold",
+            FontSize = 20,
+            TextColor = Color.FromArgb("#1F2937"),
+            PlaceholderColor = Color.FromArgb("#9CA3AF"),
+            HorizontalTextAlignment = TextAlignment.Center,
+            HeightRequest = 52
+        };
+
+        var confirmar = new Button
+        {
+            Text = textoConfirmar,
+            BackgroundColor = color,
+            TextColor = Colors.White,
+            FontFamily = "OpenSansSemibold",
+            FontSize = 14,
+            CornerRadius = 14,
+            HeightRequest = 48
+        };
+        confirmar.Clicked += async (_, _) => await CerrarAsync(_entrada.Text?.Trim());
+
+        var cancelar = new Button
+        {
+            Text = textoCancelar,
+            BackgroundColor = Colors.White,
+            TextColor = Color.FromArgb("#4B5563"),
+            BorderColor = Color.FromArgb("#D1D5DB"),
+            BorderWidth = 1,
+            FontFamily = "OpenSansSemibold",
+            FontSize = 14,
+            CornerRadius = 14,
+            HeightRequest = 48
+        };
+        cancelar.Clicked += async (_, _) => await CerrarAsync(null);
+
+        var acciones = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitionCollection { new(GridLength.Star), new(GridLength.Star) },
+            ColumnSpacing = 10
+        };
+        acciones.Add(cancelar, 0, 0);
+        acciones.Add(confirmar, 1, 0);
+
+        Content = new Grid
+        {
+            Children =
+            {
+                new Border
+                {
+                    BackgroundColor = Colors.White,
+                    Stroke = Color.FromArgb("#F3F4F6"),
+                    StrokeThickness = 1,
+                    StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(26) },
+                    Padding = 24,
+                    MaximumWidthRequest = 380,
+                    HorizontalOptions = LayoutOptions.Center,
+                    VerticalOptions = LayoutOptions.Center,
+                    Content = new VerticalStackLayout
+                    {
+                        Spacing = 12,
+                        Children =
+                        {
+                            new Border
+                            {
+                                BackgroundColor = fondoIcono,
+                                StrokeThickness = 0,
+                                HeightRequest = 50,
+                                WidthRequest = 50,
+                                StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(25) },
+                                Content = new Label
+                                {
+                                    Text = icono,
+                                    TextColor = color,
+                                    FontSize = 25,
+                                    FontFamily = "OpenSansSemibold",
+                                    HorizontalTextAlignment = TextAlignment.Center,
+                                    VerticalTextAlignment = TextAlignment.Center
+                                }
+                            },
+                            new Label { Text = titulo, FontSize = 20, FontFamily = "OpenSansSemibold", TextColor = Color.FromArgb("#1F2937") },
+                            new Label { Text = mensaje, FontSize = 14, FontFamily = "OpenSansRegular", TextColor = Color.FromArgb("#4B5563"), LineHeight = 1.35 },
+                            new Border
+                            {
+                                BackgroundColor = Color.FromArgb("#F9FAFB"),
+                                Stroke = Color.FromArgb("#E5E7EB"),
+                                StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(14) },
+                                Padding = new Thickness(10, 0),
+                                Content = _entrada
+                            },
+                            acciones
+                        }
+                    }
+                }
+            }
+        };
+
+        Loaded += (_, _) => _entrada.Focus();
+    }
+
+    protected override bool OnBackButtonPressed()
+    {
+        _ = CerrarAsync(null);
+        return true;
+    }
+
+    private async Task CerrarAsync(string? valor)
+    {
+        if (_cerrado)
+            return;
+
+        _cerrado = true;
+        try
+        {
+            if (Navigation.ModalStack.Contains(this))
+                await Navigation.PopModalAsync(false);
+        }
+        finally
+        {
+            _resultado.TrySetResult(valor);
         }
     }
 

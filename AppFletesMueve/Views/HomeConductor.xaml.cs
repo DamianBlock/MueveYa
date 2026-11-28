@@ -62,13 +62,13 @@ public partial class HomeConductor : ContentPage
         var solicitudId = _solicitudEnCurso?.SolicitudFleteId ?? _solicitudPendiente?.SolicitudFleteId;
         if (solicitudId == null)
         {
-            await DisplayAlertAsync("Chat", "No hay solicitud activa o pendiente para chatear.", "Aceptar");
+            await MostrarDialogoAsync("Chat", "No hay solicitud activa o pendiente para chatear.", TipoDialogoMueve.Informacion);
             return;
         }
 
         if (_hub == null)
         {
-            await DisplayAlertAsync("Chat", "No hay conexión al servidor de mensajes.", "Aceptar");
+            await MostrarDialogoAsync("Chat", "No hay conexión al servidor de mensajes.", TipoDialogoMueve.Error);
             return;
         }
 
@@ -345,7 +345,13 @@ public partial class HomeConductor : ContentPage
         if (pagina == null)
             return;
 
-        bool ver = await pagina.DisplayAlertAsync("MUEVE", "Hay un nuevo viaje disponible.", "Ver", "Después");
+        bool ver = await MueveDialog.ConfirmarAsync(
+            pagina,
+            "Nuevo viaje disponible",
+            "Hay un nuevo viaje disponible.",
+            "Ver viaje",
+            "Después",
+            TipoDialogoMueve.Informacion);
         if (ver)
             IrAInicio();
     }
@@ -366,7 +372,7 @@ public partial class HomeConductor : ContentPage
         if (s.CanceladaPor == "Conductor") return;
         StopUbicacionUpdates();
         _solicitudEnCurso = null;
-        await DisplayAlertAsync("MUEVE", TextoCancelacion(s), "Aceptar");
+        await MostrarDialogoAsync("Viaje cancelado", TextoCancelacion(s), TipoDialogoMueve.Advertencia);
         await CargarEstadoAsync();
     }
 
@@ -465,9 +471,10 @@ public partial class HomeConductor : ContentPage
                     StopUbicacionUpdates();
                     _solicitudEnCurso = null;
 
-                    await DisplayAlertAsync("MUEVE",
+                    await MostrarDialogoAsync(
+                        actual.Estado == "Cancelada" ? "Viaje cancelado" : "Viaje finalizado",
                         actual.Estado == "Cancelada" ? TextoCancelacion(actual) : "El viaje ya fue finalizado.",
-                        "Aceptar");
+                        actual.Estado == "Cancelada" ? TipoDialogoMueve.Advertencia : TipoDialogoMueve.Exito);
 
                     await CargarEstadoAsync();
                     return;
@@ -780,19 +787,23 @@ public partial class HomeConductor : ContentPage
         {
             if (_enServicio)
             {
-                var accion = await DisplayActionSheetAsync(
+                var accion = await MueveDialog.SeleccionarAsync(
+                    this,
                     "Servicio activo",
+                    new[] { "Detener servicio" },
                     "Cancelar",
-                    null,
-                    "Detener servicio");
+                    "Elegí qué querés hacer con tu disponibilidad.",
+                    TipoDialogoMueve.Informacion);
                 if (accion != "Detener servicio")
                     return;
 
-                var confirmar = await DisplayAlertAsync(
+                var confirmar = await MueveDialog.ConfirmarAsync(
+                    this,
                     "Detener servicio",
                     "Dejarás de recibir solicitudes nuevas. ¿Querés continuar?",
                     "Sí, detener",
-                    "Cancelar");
+                    "Cancelar",
+                    TipoDialogoMueve.Advertencia);
                 if (confirmar)
                     await DetenerServicioAsync(conductorId);
             }
@@ -813,7 +824,7 @@ public partial class HomeConductor : ContentPage
 
         if (_misVehiculos.Count == 0)
         {
-            await DisplayAlertAsync("MUEVE", "Todavía no tenés vehículos cargados. Agregá uno en Mis vehículos para poder trabajar.", "Aceptar");
+            await MostrarDialogoAsync("No tenés vehículos", "Todavía no tenés vehículos cargados. Agregá uno en Mis vehículos para poder trabajar.", TipoDialogoMueve.Advertencia);
             return;
         }
 
@@ -840,7 +851,7 @@ public partial class HomeConductor : ContentPage
         var (ok, mensaje) = await _transporteService.ActivarConductorAsync(conductorId, elegido.VehiculoId, lat, lon);
         if (!ok)
         {
-            await DisplayAlertAsync("MUEVE", mensaje ?? "No se pudo iniciar el servicio.", "Aceptar");
+            await MostrarDialogoAsync("No se pudo iniciar", mensaje ?? "No se pudo iniciar el servicio.", TipoDialogoMueve.Error);
             return;
         }
 
@@ -855,14 +866,14 @@ public partial class HomeConductor : ContentPage
     {
         if (_solicitudEnCurso != null)
         {
-            await DisplayAlertAsync("MUEVE", "Tenés un viaje en curso. Finalizalo antes de detener las solicitudes.", "Aceptar");
+            await MostrarDialogoAsync("Viaje en curso", "Tenés un viaje en curso. Finalizalo antes de detener las solicitudes.", TipoDialogoMueve.Advertencia);
             return;
         }
 
         var (ok, mensaje) = await _transporteService.DesactivarConductorAsync(conductorId);
         if (!ok)
         {
-            await DisplayAlertAsync("MUEVE", mensaje ?? "No se pudo detener el servicio.", "Aceptar");
+            await MostrarDialogoAsync("No se pudo detener", mensaje ?? "No se pudo detener el servicio.", TipoDialogoMueve.Error);
             return;
         }
 
@@ -887,8 +898,14 @@ public partial class HomeConductor : ContentPage
             .Select(v => $"{v.Marca} {v.Modelo} · {v.Patente} ({NombreTipo(v.TipoVehiculo)})")
             .ToArray();
 
-        var elegida = await DisplayActionSheetAsync("¿Con qué vehículo vas a trabajar?", "Cancelar", null, opciones);
-        if (string.IsNullOrEmpty(elegida) || elegida == "Cancelar")
+        var elegida = await MueveDialog.SeleccionarAsync(
+            this,
+            "¿Con qué vehículo vas a trabajar?",
+            opciones,
+            "Cancelar",
+            "Elegí el vehículo que estará disponible para recibir viajes.",
+            TipoDialogoMueve.Informacion);
+        if (string.IsNullOrEmpty(elegida))
             return null;
 
         var indice = Array.IndexOf(opciones, elegida);
@@ -1070,9 +1087,10 @@ public partial class HomeConductor : ContentPage
                 var ok = await _transporteService.AceptarSolicitudAsync(
                     solicitudId, _conductorId.Value, _vehiculoActivo.VehiculoId);
 
-                await DisplayAlertAsync("MUEVE",
+                await MostrarDialogoAsync(
+                    ok ? "Viaje aceptado" : "No se pudo aceptar",
                     ok ? "Viaje aceptado. Dirigite al origen." : "No se pudo aceptar. Puede que otro conductor ya lo haya tomado.",
-                    "Aceptar");
+                    ok ? TipoDialogoMueve.Exito : TipoDialogoMueve.Error);
 
                 if (ok && _hub != null && _hub.State == HubConnectionState.Connected)
                 {
@@ -1092,7 +1110,7 @@ public partial class HomeConductor : ContentPage
         }
         catch (Exception ex)
         {
-            await DisplayAlertAsync("MUEVE", "No se pudo conectar con el servidor.", "Aceptar");
+            await MostrarDialogoAsync("Sin conexión", "No se pudo conectar con el servidor.", TipoDialogoMueve.Error);
             System.Diagnostics.Debug.WriteLine($"Error en acción de viaje: {ex}");
         }
         finally
@@ -1109,14 +1127,16 @@ public partial class HomeConductor : ContentPage
         switch (viaje.Estado)
         {
             case "Aceptada":
-                var pinSeguridad = await DisplayPromptAsync(
+                var pinSeguridad = await MueveDialog.PedirTextoAsync(
+                    this,
                     "Confirmar llegada",
                     "Pedile al cliente el PIN de seguridad de 3 dígitos.",
                     "Confirmar",
                     "Cancelar",
                     placeholder: "000",
                     maxLength: 3,
-                    keyboard: Keyboard.Numeric);
+                    teclado: Keyboard.Numeric,
+                    tipo: TipoDialogoMueve.Informacion);
                 if (pinSeguridad == null)
                     return;
 
@@ -1138,9 +1158,10 @@ public partial class HomeConductor : ContentPage
                     StopUbicacionUpdates();
                     var completado = await _transporteService.CompletarSolicitud(viaje.SolicitudFleteId);
 
-                    await DisplayAlertAsync("MUEVE",
+                    await MostrarDialogoAsync(
+                        completado != null ? "Viaje finalizado" : "No se pudo finalizar",
                         completado != null ? "Viaje finalizado correctamente." : "No se pudo finalizar el viaje.",
-                        "Aceptar");
+                        completado != null ? TipoDialogoMueve.Exito : TipoDialogoMueve.Error);
 
                     _solicitudEnCurso = null;
                     await CargarEstadoAsync();
@@ -1157,7 +1178,7 @@ public partial class HomeConductor : ContentPage
             await SincronizarAsync();
 
             if (_solicitudEnCurso?.SolicitudFleteId == viaje.SolicitudFleteId && _solicitudEnCurso.Estado == viaje.Estado)
-                await DisplayAlertAsync("MUEVE", mensajeError ?? "No se pudo actualizar el viaje. Revisá tu conexión.", "Aceptar");
+                await MostrarDialogoAsync("No se pudo actualizar", mensajeError ?? "No se pudo actualizar el viaje. Revisá tu conexión.", TipoDialogoMueve.Error);
 
             return;
         }        
@@ -1171,18 +1192,29 @@ public partial class HomeConductor : ContentPage
         if (viaje == null)
             return;
 
-        var motivo = await DisplayActionSheetAsync("¿Por qué cancelás el viaje?", "Volver", null, MotivosCancelacion.Conductor);
-        if (string.IsNullOrEmpty(motivo) || motivo == "Volver")
+        var motivo = await MueveDialog.SeleccionarAsync(
+            this,
+            "¿Por qué cancelás el viaje?",
+            MotivosCancelacion.Conductor,
+            "Volver",
+            "Elegí un motivo para informar al cliente.");
+        if (string.IsNullOrEmpty(motivo))
             return;
 
-        bool confirmar = await DisplayAlertAsync("MUEVE", $"¿Cancelar el viaje?\nMotivo: {motivo}", "Sí, cancelar", "No");
+        bool confirmar = await MueveDialog.ConfirmarAsync(
+            this,
+            "Cancelar viaje",
+            $"¿Querés cancelar el viaje?\nMotivo: {motivo}",
+            "Sí, cancelar",
+            "Volver",
+            TipoDialogoMueve.Advertencia);
         if (!confirmar)
             return;
 
         var (ok, mensaje) = await _transporteService.CancelarViajeAsync(viaje.SolicitudFleteId, "Conductor", motivo);
         if (!ok)
         {
-            await DisplayAlertAsync("MUEVE", mensaje ?? "No se pudo cancelar. Probá de nuevo.", "Aceptar");
+            await MostrarDialogoAsync("No se pudo cancelar", mensaje ?? "No se pudo cancelar. Probá de nuevo.", TipoDialogoMueve.Error);
             return;
         }
 
@@ -1203,17 +1235,23 @@ public partial class HomeConductor : ContentPage
     {
         if (_solicitudEnCurso != null)
         {
-            await DisplayAlertAsync("MUEVE", "Tenés un viaje en curso. Finalizalo antes de cerrar sesión.", "Aceptar");
+            await MostrarDialogoAsync("Viaje en curso", "Tenés un viaje en curso. Finalizalo antes de cerrar sesión.", TipoDialogoMueve.Advertencia);
             return;
         }
 
         if (_enServicio)
         {
-            await DisplayAlertAsync("MUEVE", "Primero detené el servicio para poder cerrar sesión.", "Aceptar");
+            await MostrarDialogoAsync("Servicio activo", "Primero detené el servicio para poder cerrar sesión.", TipoDialogoMueve.Advertencia);
             return;
         }
 
-        bool salir = await DisplayAlertAsync("Cerrar sesión", "¿Deseas cerrar sesión?", "Sí", "No");
+        bool salir = await MueveDialog.ConfirmarAsync(
+            this,
+            "Cerrar sesión",
+            "¿Deseás cerrar sesión?",
+            "Sí, cerrar",
+            "Cancelar",
+            TipoDialogoMueve.Advertencia);
         if (!salir) return;
 
         await new UsuarioService().CerrarSesionAsync();
@@ -1222,6 +1260,9 @@ public partial class HomeConductor : ContentPage
         if (app?.Windows?.Count > 0)
             app.Windows[0].Page = new NavigationPage(new LoginPage());
     }
+
+    private Task MostrarDialogoAsync(string titulo, string mensaje, TipoDialogoMueve tipo) =>
+        MueveDialog.MostrarAsync(this, titulo, mensaje, tipo);
 
     private void OnMapPinClicked(object? sender, EventArgs e)
     {
