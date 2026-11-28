@@ -154,7 +154,7 @@ public partial class SeleccionarCargaPage : ContentPage
 
         if (elegidos.Count == 0)
         {
-            await DisplayAlertAsync("MUEVE", "Elegí al menos un ítem, o usá una de las opciones rápidas de arriba.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "Falta la carga", "Elegí al menos un ítem, o usá una de las opciones rápidas de arriba.", TipoDialogoMueve.Advertencia);
             return;
         }
 
@@ -165,7 +165,7 @@ public partial class SeleccionarCargaPage : ContentPage
     {
         if (cargas.Count == 0)
         {
-            await DisplayAlertAsync("MUEVE", "No se pudo preparar la selección. Probá de nuevo.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "No se pudo preparar", "No se pudo preparar la selección. Probá de nuevo.", TipoDialogoMueve.Error);
             return;
         }
 

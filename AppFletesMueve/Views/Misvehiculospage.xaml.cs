@@ -48,7 +48,7 @@ public partial class MisVehiculosPage : ContentPage
             var conductor = await _transporteService.ObtenerConductorPorUsuario(SesionUsuario.UsuarioId);
             if (conductor is null)
             {
-                await DisplayAlertAsync("MUEVE", "Todavía no tenés un perfil de conductor.", "Aceptar");
+                await MueveDialog.MostrarAsync(this, "Perfil pendiente", "Todavía no tenés un perfil de conductor.", TipoDialogoMueve.Advertencia);
                 await Navigation.PopAsync();
                 return;
             }
@@ -137,13 +137,13 @@ public partial class MisVehiculosPage : ContentPage
             !double.TryParse(txtCapacidadKg.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out var capacidad) ||
             !double.TryParse(txtVolumenM3.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out var volumen))
         {
-            await DisplayAlertAsync("MUEVE", "Completá todos los campos correctamente.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "Completá los datos", "Completá todos los campos correctamente.", TipoDialogoMueve.Advertencia);
             return;
         }
 
         if (anio < 1980 || anio > 2100 || capacidad < 1 || volumen < 0)
         {
-            await DisplayAlertAsync("MUEVE", "Revisá el año, la capacidad y el volumen.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "Revisá los datos", "Revisá el año, la capacidad y el volumen.", TipoDialogoMueve.Advertencia);
             return;
         }
 
@@ -164,13 +164,13 @@ public partial class MisVehiculosPage : ContentPage
 
             if (!ok)
             {
-                await DisplayAlertAsync("MUEVE", error ?? "No se pudo registrar el vehículo.", "Aceptar");
+                await MueveDialog.MostrarAsync(this, "No se pudo registrar", error ?? "No se pudo registrar el vehículo.", TipoDialogoMueve.Error);
                 return;
             }
 
             LimpiarFormulario();
             await CargarAsync();
-            await DisplayAlertAsync("MUEVE", "Vehículo agregado. Ya podés elegirlo cuando inicies el servicio.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "Vehículo agregado", "Vehículo agregado. Ya podés elegirlo cuando inicies el servicio.", TipoDialogoMueve.Exito);
         }
         finally
         {
@@ -185,11 +185,13 @@ public partial class MisVehiculosPage : ContentPage
         if (sender is not Button boton || boton.CommandParameter is not int vehiculoId)
             return;
 
-        bool confirmar = await DisplayAlertAsync(
-            "MUEVE",
+        bool confirmar = await MueveDialog.ConfirmarAsync(
+            this,
+            "Dar de baja vehículo",
             "¿Querés dar de baja este vehículo? Ya no vas a poder usarlo para trabajar.",
             "Dar de baja",
-            "Cancelar");
+            "Cancelar",
+            TipoDialogoMueve.Advertencia);
 
         if (!confirmar)
             return;
@@ -197,7 +199,7 @@ public partial class MisVehiculosPage : ContentPage
         var (ok, error) = await _transporteService.DarDeBajaVehiculoAsync(vehiculoId);
         if (!ok)
         {
-            await DisplayAlertAsync("MUEVE", error ?? "No se pudo dar de baja el vehículo.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "No se pudo dar de baja", error ?? "No se pudo dar de baja el vehículo.", TipoDialogoMueve.Error);
             return;
         }
 
