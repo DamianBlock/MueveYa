@@ -71,6 +71,8 @@ public partial class LoginPage : ContentPage
         Preferences.Set("Nombre", usuario.Nombre);
         Preferences.Set("Apellido", usuario.Apellido);
         Preferences.Set("Email", usuario.Email);
+        Preferences.Set("Telefono", usuario.Telefono);
+        Preferences.Set("Dni", usuario.Dni);
         Preferences.Set("TipoUsuario", usuario.TipoUsuario);
 
         var app = Application.Current;

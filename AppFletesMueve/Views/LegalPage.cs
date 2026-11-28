@@ -14,7 +14,7 @@ public sealed class LegalPage : ContentPage
         {
             RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) }
         };
-        raiz.Add(SeccionesUi.Cabecera(titulo), 0, 0);
+        raiz.Add(SeccionesUi.CabeceraConVolver(titulo, this), 0, 0);
         raiz.Add(new ScrollView { Content = new VerticalStackLayout { Padding = 18, Spacing = 14, Children = { Tarjeta(texto), new Label { Text = "Documento operativo pendiente de revisión legal antes del lanzamiento público.", FontSize = 12, TextColor = Color.FromArgb("#757575") } } } }, 0, 1);
         Content = raiz;
     }

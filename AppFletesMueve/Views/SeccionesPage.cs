@@ -26,6 +26,46 @@ internal static class SeccionesUi
             }
         };
     }
+
+    public static Grid CabeceraConVolver(string titulo, ContentPage pagina)
+    {
+        var volver = new Label
+        {
+            Text = "‹",
+            FontSize = 38,
+            TextColor = Colors.White,
+            VerticalTextAlignment = TextAlignment.Center,
+            WidthRequest = 36,
+            HeightRequest = 42
+        };
+        volver.GestureRecognizers.Add(new TapGestureRecognizer
+        {
+            Command = new Command(async () =>
+            {
+                if (pagina.Navigation.NavigationStack.Count > 1)
+                    await pagina.Navigation.PopAsync();
+            })
+        });
+
+        var tituloLabel = new Label
+        {
+            Text = titulo,
+            TextColor = Colors.White,
+            FontSize = 20,
+            FontAttributes = FontAttributes.Bold,
+            VerticalOptions = LayoutOptions.Center
+        };
+
+        var cabecera = new Grid
+        {
+            BackgroundColor = Color.FromArgb("#E65100"),
+            Padding = new Thickness(12, 10),
+            ColumnDefinitions = new ColumnDefinitionCollection { new(GridLength.Auto), new(GridLength.Star) }
+        };
+        cabecera.Add(volver, 0, 0);
+        cabecera.Add(tituloLabel, 1, 0);
+        return cabecera;
+    }
 }
 
 // Pestañas que todavía no tienen contenido (Viajes, Billetera, Promos)
@@ -76,6 +116,81 @@ public class SeccionEnConstruccionPage : ContentPage
 
         Content = raiz;
     }
+}
+
+public sealed class CuentaPage : ContentPage
+{
+    public CuentaPage()
+    {
+        NavigationPage.SetHasNavigationBar(this, false);
+        BackgroundColor = Color.FromArgb("#F5F5F5");
+
+        var nombre = $"{Preferences.Get("Nombre", string.Empty)} {Preferences.Get("Apellido", string.Empty)}".Trim();
+        var email = Preferences.Get("Email", string.Empty);
+        var telefono = Preferences.Get("Telefono", string.Empty);
+        var dni = Preferences.Get("Dni", string.Empty);
+        var tipo = Preferences.Get("TipoUsuario", string.Empty) == "CONDUCTOR" ? "Conductor" : "Cliente";
+
+        var contenido = new VerticalStackLayout
+        {
+            Padding = 16,
+            Spacing = 14,
+            Children =
+            {
+                new Label { Text = "Información de tu cuenta", FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#212121") },
+                new Label { Text = "Estos son los datos registrados para usar MUEVE.", FontSize = 14, TextColor = Color.FromArgb("#757575") },
+                TarjetaDatos(nombre, email, telefono, dni, tipo),
+                new Border
+                {
+                    BackgroundColor = Color.FromArgb("#FFF3E0"),
+                    StrokeThickness = 0,
+                    StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(14) },
+                    Padding = 14,
+                    Content = new Label
+                    {
+                        Text = "Para actualizar datos personales o de identidad, escribinos desde Ayuda. Así evitamos cambios no autorizados en tu cuenta.",
+                        FontSize = 13,
+                        TextColor = Color.FromArgb("#7A3E00")
+                    }
+                }
+            }
+        };
+
+        var raiz = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) } };
+        raiz.Add(SeccionesUi.CabeceraConVolver("Mi cuenta", this), 0, 0);
+        raiz.Add(new ScrollView { Content = contenido }, 0, 1);
+        Content = raiz;
+    }
+
+    private static Border TarjetaDatos(string nombre, string email, string telefono, string dni, string tipo) => new()
+    {
+        BackgroundColor = Colors.White,
+        Stroke = Color.FromArgb("#E0E0E0"),
+        StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(16) },
+        Padding = 16,
+        Content = new VerticalStackLayout
+        {
+            Spacing = 14,
+            Children =
+            {
+                Dato("Nombre", string.IsNullOrWhiteSpace(nombre) ? "No informado" : nombre),
+                Dato("Correo electrónico", string.IsNullOrWhiteSpace(email) ? "No informado" : email),
+                Dato("Teléfono", string.IsNullOrWhiteSpace(telefono) ? "No informado" : telefono),
+                Dato("DNI", string.IsNullOrWhiteSpace(dni) ? "No informado" : dni),
+                Dato("Perfil", tipo)
+            }
+        }
+    };
+
+    private static View Dato(string etiqueta, string valor) => new VerticalStackLayout
+    {
+        Spacing = 2,
+        Children =
+        {
+            new Label { Text = etiqueta.ToUpperInvariant(), FontSize = 11, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#757575") },
+            new Label { Text = valor, FontSize = 16, TextColor = Color.FromArgb("#212121") }
+        }
+    };
 }
 
 // Pestaña de ayuda y soporte (ícono de auriculares)
@@ -155,7 +270,7 @@ public class AyudaPage : ContentPage
             }
         };
 
-        raiz.Add(SeccionesUi.Cabecera("Ayuda"), 0, 0);
+        raiz.Add(SeccionesUi.CabeceraConVolver("Ayuda", this), 0, 0);
         raiz.Add(new ScrollView { Content = contenido }, 0, 1);
 
         Content = raiz;
