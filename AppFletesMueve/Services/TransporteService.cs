@@ -160,16 +160,25 @@ namespace AppFletesMueve.Services
             catch { return null; }
         }
 
-        public async Task<List<SolicitudFleteDto>> ObtenerHistorialClienteAsync(int clienteId)
+        public async Task<List<SolicitudFleteDto>> ObtenerHistorialClienteAsync(
+            int clienteId, DateTime? desde = null, DateTime? hasta = null)
         {
-            try { return await _httpClient.GetFromJsonAsync<List<SolicitudFleteDto>>(ApiUrl + $"SolicitudesFlete/cliente/{clienteId}") ?? new List<SolicitudFleteDto>(); }
+            try { return await _httpClient.GetFromJsonAsync<List<SolicitudFleteDto>>(ApiUrl + $"SolicitudesFlete/cliente/{clienteId}{ConsultaHistorial(desde, hasta)}") ?? new List<SolicitudFleteDto>(); }
             catch { return new List<SolicitudFleteDto>(); }
         }
 
-        public async Task<List<SolicitudFleteDto>> ObtenerHistorialConductorAsync(int conductorId)
+        public async Task<List<SolicitudFleteDto>> ObtenerHistorialConductorAsync(
+            int conductorId, DateTime? desde = null, DateTime? hasta = null)
         {
-            try { return await _httpClient.GetFromJsonAsync<List<SolicitudFleteDto>>(ApiUrl + $"SolicitudesFlete/conductor/{conductorId}") ?? new List<SolicitudFleteDto>(); }
+            try { return await _httpClient.GetFromJsonAsync<List<SolicitudFleteDto>>(ApiUrl + $"SolicitudesFlete/conductor/{conductorId}{ConsultaHistorial(desde, hasta)}") ?? new List<SolicitudFleteDto>(); }
             catch { return new List<SolicitudFleteDto>(); }
+        }
+
+        private static string ConsultaHistorial(DateTime? desde, DateTime? hasta)
+        {
+            var inicio = desde?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            var fin = hasta?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            return $"?desde={inicio}&hasta={fin}";
         }
 
         public async Task<PromocionPrimerViajeDto?> ObtenerPromocionPrimerViajeAsync(int clienteId)

@@ -175,14 +175,20 @@ namespace AppFletesMueve.Api.Controllers
 
         // Historial de un cliente
         [HttpGet("cliente/{clienteId:int}")]
-        public async Task<ActionResult<IEnumerable<SolicitudFleteDto>>> ListarPorCliente(int clienteId)
+        public async Task<ActionResult<IEnumerable<SolicitudFleteDto>>> ListarPorCliente(
+            int clienteId, DateTime? desde = null, DateTime? hasta = null)
         {
             if (!EsUsuarioActual(clienteId))
                 return Forbid();
 
+            if (!TryObtenerRangoHistorial(desde, hasta, out var inicio, out var finExclusivo, out var error))
+                return BadRequest(new { mensaje = error });
+
             var ids = await _context.SolicitudesFlete
-                .Where(s => s.ClienteId == clienteId)
+                .Where(s => s.ClienteId == clienteId &&
+                            s.FechaSolicitud >= inicio && s.FechaSolicitud < finExclusivo)
                 .OrderByDescending(s => s.FechaSolicitud)
+                .Take(100)
                 .Select(s => s.SolicitudFleteId)
                 .ToListAsync();
 
@@ -197,7 +203,8 @@ namespace AppFletesMueve.Api.Controllers
 
         // Historial de un conductor. Solo puede consultarlo el usuario dueño del perfil.
         [HttpGet("conductor/{conductorId:int}")]
-        public async Task<ActionResult<IEnumerable<SolicitudFleteDto>>> ListarPorConductor(int conductorId)
+        public async Task<ActionResult<IEnumerable<SolicitudFleteDto>>> ListarPorConductor(
+            int conductorId, DateTime? desde = null, DateTime? hasta = null)
         {
             var conductor = await _context.Conductores
                 .AsNoTracking()
@@ -207,9 +214,14 @@ namespace AppFletesMueve.Api.Controllers
             if (!EsUsuarioActual(conductor.UsuarioId))
                 return Forbid();
 
+            if (!TryObtenerRangoHistorial(desde, hasta, out var inicio, out var finExclusivo, out var error))
+                return BadRequest(new { mensaje = error });
+
             var ids = await _context.SolicitudesFlete
-                .Where(s => s.ConductorId == conductorId)
+                .Where(s => s.ConductorId == conductorId &&
+                            s.FechaSolicitud >= inicio && s.FechaSolicitud < finExclusivo)
                 .OrderByDescending(s => s.FechaSolicitud)
+                .Take(100)
                 .Select(s => s.SolicitudFleteId)
                 .ToListAsync();
 
@@ -518,6 +530,35 @@ namespace AppFletesMueve.Api.Controllers
         }
 
         private static double GradosARadianes(double grados) => grados * Math.PI / 180;
+
+        private static bool TryObtenerRangoHistorial(
+            DateTime? desde,
+            DateTime? hasta,
+            out DateTime inicio,
+            out DateTime finExclusivo,
+            out string? error)
+        {
+            var hoy = DateTime.UtcNow.Date;
+            var minimo = hoy.AddDays(-89);
+            inicio = DateTime.SpecifyKind(desde?.Date ?? hoy.AddDays(-13), DateTimeKind.Utc);
+            var finInclusivo = DateTime.SpecifyKind(hasta?.Date ?? hoy, DateTimeKind.Utc);
+            finExclusivo = finInclusivo.AddDays(1);
+            error = null;
+
+            if (inicio > finInclusivo)
+            {
+                error = "La fecha inicial no puede ser posterior a la fecha final.";
+                return false;
+            }
+
+            if (inicio < minimo || finInclusivo > hoy || (finInclusivo - inicio).TotalDays > 89)
+            {
+                error = "Podés consultar hasta los últimos 90 días.";
+                return false;
+            }
+
+            return true;
+        }
 
         private async Task<SolicitudFleteDto?> ObtenerDto(int id)
         {

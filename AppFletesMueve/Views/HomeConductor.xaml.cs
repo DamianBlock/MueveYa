@@ -82,6 +82,44 @@ public partial class HomeConductor : ContentPage
         await Navigation.PushAsync(chatPage);
     }
 
+    // ===================== MENÚ =====================
+
+    private void AbrirMenu_Tapped(object? sender, TappedEventArgs e)
+    {
+        fondoMenu.IsVisible = true;
+        panelMenu.IsVisible = true;
+    }
+
+    private void CerrarMenu_Tapped(object? sender, TappedEventArgs e)
+    {
+        fondoMenu.IsVisible = false;
+        panelMenu.IsVisible = false;
+    }
+
+    private async void MiCuenta_Tapped(object? sender, TappedEventArgs e)
+    {
+        CerrarMenu_Tapped(sender, e);
+        await Navigation.PushAsync(new CuentaPage());
+    }
+
+    private async void MisVehiculosMenu_Tapped(object? sender, TappedEventArgs e)
+    {
+        CerrarMenu_Tapped(sender, e);
+        await Navigation.PushAsync(new MisVehiculosPage());
+    }
+
+    private async void Privacidad_Tapped(object? sender, TappedEventArgs e)
+    {
+        CerrarMenu_Tapped(sender, e);
+        await Navigation.PushAsync(new LegalPage(privacidad: true));
+    }
+
+    private async void Terminos_Tapped(object? sender, TappedEventArgs e)
+    {
+        CerrarMenu_Tapped(sender, e);
+        await Navigation.PushAsync(new LegalPage(privacidad: false));
+    }
+
     // ===================== CICLO DE VIDA / SIGNALR =====================
 
     protected override async void OnAppearing()
@@ -612,14 +650,14 @@ public partial class HomeConductor : ContentPage
         {
             lblEstadoServicio.Text = $"En servicio · {_vehiculoActivo.Marca} {_vehiculoActivo.Modelo} ({_vehiculoActivo.Patente})";
             lblEstadoServicio.TextColor = Color.FromArgb("#2E7D32");
-            btnServicio.Text = "DETENER";
-            btnServicio.BackgroundColor = Color.FromArgb("#C62828");
+            btnServicio.Text = "EN SERVICIO  ▾";
+            btnServicio.BackgroundColor = Color.FromArgb("#1565C0");
         }
         else
         {
             lblEstadoServicio.Text = "Fuera de servicio";
             lblEstadoServicio.TextColor = Color.FromArgb("#757575");
-            btnServicio.Text = "INICIAR";
+            btnServicio.Text = "INICIAR SERVICIO";
             btnServicio.BackgroundColor = Color.FromArgb("#2E7D32");
         }
 
@@ -741,7 +779,23 @@ public partial class HomeConductor : ContentPage
         try
         {
             if (_enServicio)
-                await DetenerServicioAsync(conductorId);
+            {
+                var accion = await DisplayActionSheetAsync(
+                    "Servicio activo",
+                    "Cancelar",
+                    null,
+                    "Detener servicio");
+                if (accion != "Detener servicio")
+                    return;
+
+                var confirmar = await DisplayAlertAsync(
+                    "Detener servicio",
+                    "Dejarás de recibir solicitudes nuevas. ¿Querés continuar?",
+                    "Sí, detener",
+                    "Cancelar");
+                if (confirmar)
+                    await DetenerServicioAsync(conductorId);
+            }
             else
                 await IniciarServicioAsync(conductorId);
         }

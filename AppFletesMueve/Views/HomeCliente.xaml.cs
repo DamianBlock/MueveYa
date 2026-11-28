@@ -359,14 +359,7 @@ namespace AppFletesMueve.Views
         private async void MiCuenta_Tapped(object? sender, TappedEventArgs e)
         {
             CerrarMenu_Tapped(sender, e);
-
-            var nombre = $"{Preferences.Get("Nombre", string.Empty)} {Preferences.Get("Apellido", string.Empty)}".Trim();
-            var email = Preferences.Get("Email", string.Empty);
-            var tipoUsuario = Preferences.Get("TipoUsuario", string.Empty);
-            await DisplayAlertAsync(
-                "Mi cuenta",
-                $"{(string.IsNullOrWhiteSpace(nombre) ? "Usuario" : nombre)}\n{email}\n{tipoUsuario}",
-                "Aceptar");
+            await Navigation.PushAsync(new CuentaPage());
         }
 
         private async void Privacidad_Tapped(object? sender, TappedEventArgs e)
