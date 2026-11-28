@@ -11,6 +11,7 @@ namespace AppFletesMueve.Views;
 public partial class ViajeClientePage : ContentPage
 {
     private readonly TransporteService _transporteService = new();
+    private readonly IDirectionsService _directionsService = DirectionsService.Instance;
     private readonly int _solicitudId;
 
     private HubConnection? _hub;
@@ -291,11 +292,11 @@ public partial class ViajeClientePage : ContentPage
         // Diferencia entre el reloj del servidor y el del teléfono
         _desfaseServidor = solicitud.AhoraUtc == default ? TimeSpan.Zero : solicitud.AhoraUtc - DateTime.UtcNow;
 
-        AplicarEstado(solicitud);
+        await AplicarEstadoAsync(solicitud);
         await ActualizarBadgeChatAsync();
     }
 
-    private void AplicarEstado(SolicitudFleteDto s)
+    private async Task AplicarEstadoAsync(SolicitudFleteDto s)
     {
         lblOrigen.Text = s.DireccionOrigen;
         lblDestino.Text = s.DireccionDestino;
@@ -303,7 +304,7 @@ public partial class ViajeClientePage : ContentPage
         lblPrecio.Text = $"$ {precioCliente:N0}";
         ActualizarPinSeguridad(s);
 
-        DibujarRuta(s);
+        await DibujarRutaAsync(s);
 
         switch (s.Estado)
         {
@@ -409,7 +410,7 @@ public partial class ViajeClientePage : ContentPage
 
     // ===================== MAPA =====================
 
-    private void DibujarRuta(SolicitudFleteDto s)
+    private async Task DibujarRutaAsync(SolicitudFleteDto s)
     {
         if (_rutaDibujada)
             return;
@@ -422,10 +423,22 @@ public partial class ViajeClientePage : ContentPage
         mapViaje.Pins.Add(new Pin { Label = "Origen: " + s.DireccionOrigen, Location = origen });
         mapViaje.Pins.Add(new Pin { Label = "Destino: " + s.DireccionDestino, Location = destino });
 
-        var linea = new Polyline { StrokeColor = Colors.Orange, StrokeWidth = 8 };
-        linea.Geopath.Add(origen);
-        linea.Geopath.Add(destino);
-        mapViaje.MapElements.Add(linea);
+        try
+        {
+            var puntos = await _directionsService.GetRoutePointsAsync(
+                origen.Latitude, origen.Longitude, destino.Latitude, destino.Longitude);
+            if (puntos is { Count: > 1 })
+            {
+                var ruta = new Polyline { StrokeColor = Colors.Orange, StrokeWidth = 8 };
+                foreach (var punto in puntos)
+                    ruta.Geopath.Add(punto);
+                mapViaje.MapElements.Add(ruta);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"No se pudo dibujar la ruta del viaje: {ex}");
+        }
 
         var distanciaKm = TransporteService.HaversineDistanceKm(
             origen.Latitude, origen.Longitude, destino.Latitude, destino.Longitude);

@@ -61,7 +61,11 @@ public partial class LoginPage : ContentPage
         var usuario = resultado.Usuario;
         if (usuario == null)
         {
-            await MueveDialog.MostrarAsync(this, "Error", "No se pudo iniciar sesión. Verificá tus datos e intentá de nuevo.", TipoDialogoMueve.Error);
+            await MueveDialog.MostrarAsync(
+                this,
+                "No se pudo iniciar sesión",
+                resultado.MensajeError ?? "No se pudo iniciar sesión. Intentá nuevamente.",
+                TipoDialogoMueve.Error);
             return;
         }
 

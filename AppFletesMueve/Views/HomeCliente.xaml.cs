@@ -38,6 +38,7 @@ namespace AppFletesMueve.Views
         // private Pin? _pinConductor;
         private readonly CotizacionViewModel _cotizacionVm = new();
         private bool _viajeActivoVerificado;
+        private int _trayectoVersion;
 
         public HomeCliente(IDirectionsService directionsService, TransporteService transporteService, PlacesService placesService, IChatPageFactory chatPageFactory)
         {
@@ -113,23 +114,14 @@ namespace AppFletesMueve.Views
                 {
                     foreach (var p in puntos) linea.Geopath.Add(p);
                 }
-                else
-                {
-                    linea.Geopath.Add(origen);
-                    linea.Geopath.Add(destino);
-                }
-
-                mapCliente.MapElements.Add(linea);
+                if (linea.Geopath.Count > 1)
+                    mapCliente.MapElements.Add(linea);
                 mapCliente.MoveToRegion(MapSpan.FromCenterAndRadius(origen, Distance.FromKilometers(2)));
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Error mostrando ruta en mapa: {ex}");
-                try { await MostrarDialogoAsync("Ruta alternativa", "No se pudo calcular la ruta; se mostrará la ubicación sin ruta.", TipoDialogoMueve.Advertencia); } catch { }
-                var fallback = new Polyline { StrokeColor = Colors.Gray, StrokeWidth = 4 };
-                fallback.Geopath.Add(origen);
-                fallback.Geopath.Add(destino);
-                mapCliente.MapElements.Add(fallback);
+                try { await MostrarDialogoAsync("Ruta no disponible", "No se pudo calcular la ruta por calles. Se muestran las ubicaciones del viaje.", TipoDialogoMueve.Advertencia); } catch { }
                 mapCliente.MoveToRegion(MapSpan.FromCenterAndRadius(origen, Distance.FromKilometers(2)));
             }
         }
@@ -294,7 +286,7 @@ namespace AppFletesMueve.Views
 
                 _ultimoOrigen = new Location(loc.Latitude, loc.Longitude);
                 lblOrigenResumen.Text = texto;
-                ActualizarTrayecto();
+                await ActualizarTrayectoAsync();
             }
             catch (Exception ex)
             {
@@ -302,7 +294,7 @@ namespace AppFletesMueve.Views
                 System.Diagnostics.Debug.WriteLine(ex);
             }
         }
-        private void BorrarOrigen_Clicked(object? sender, EventArgs e)
+        private async void BorrarOrigen_Clicked(object? sender, EventArgs e)
         {
             _debounceCtsOrigen?.Cancel();
             listaSugerenciasOrigen.IsVisible = false;
@@ -310,10 +302,10 @@ namespace AppFletesMueve.Views
             txtOrigen.Text = string.Empty;
             _ultimoOrigen = null; // vuelve a usar "Mi ubicación actual"
             lblOrigenResumen.Text = string.Empty;
-            ActualizarTrayecto();
+            await ActualizarTrayectoAsync();
         }
 
-        private void BorrarDestino_Clicked(object? sender, EventArgs e)
+        private async void BorrarDestino_Clicked(object? sender, EventArgs e)
         {
             _debounceCtsDestino?.Cancel();
             listaSugerencias.IsVisible = false;
@@ -321,7 +313,7 @@ namespace AppFletesMueve.Views
             txtDestino.Text = string.Empty;
             _ultimoDestino = null;
             lblDestinoResumen.Text = string.Empty;
-            ActualizarTrayecto();
+            await ActualizarTrayectoAsync();
         }
         private async void CerrarSesion_Tapped(
             object? sender,
@@ -373,12 +365,11 @@ namespace AppFletesMueve.Views
             await Navigation.PushAsync(new LegalPage(privacidad: false));
         }
 
-        private Task ActualizarDestinoAsync(Location destino, string etiqueta)
+        private async Task ActualizarDestinoAsync(Location destino, string etiqueta)
         {
             _ultimoDestino = destino;
             lblDestinoResumen.Text = etiqueta;
-            ActualizarTrayecto();
-            return Task.CompletedTask;
+            await ActualizarTrayectoAsync();
         }
         
 
@@ -425,7 +416,7 @@ namespace AppFletesMueve.Views
 
             _ultimoOrigen = new Location(detalle.Latitud, detalle.Longitud);
             lblOrigenResumen.Text = sugerencia.Description;
-            ActualizarTrayecto();
+            await ActualizarTrayectoAsync();
         }
 
         private async void ElegirCarga_Clicked(object? sender, EventArgs e)
@@ -665,7 +656,7 @@ namespace AppFletesMueve.Views
                 lblOrigenResumen.Text = etiqueta;
                 _origenDescripcionSeleccionada = etiqueta;
                 txtOrigen.Text = etiqueta;
-                ActualizarTrayecto();
+                await ActualizarTrayectoAsync();
             }
             else if (_eligiendoDestinoEnMapa)
             {
@@ -676,8 +667,9 @@ namespace AppFletesMueve.Views
 
             SalirModoMapa();
         }
-        private void ActualizarTrayecto()
+        private async Task ActualizarTrayectoAsync()
         {
+            var version = ++_trayectoVersion;
             var origen = _ultimoOrigen;
             if (origen == null)
             {
@@ -709,10 +701,29 @@ namespace AppFletesMueve.Views
                 return;
             }
 
-            var linea = new Polyline { StrokeColor = Colors.Orange, StrokeWidth = 8 };
-            linea.Geopath.Add(origen);
-            linea.Geopath.Add(_ultimoDestino);
-            mapCliente.MapElements.Add(linea);
+            try
+            {
+                var puntos = await _directionsService.GetRoutePointsAsync(
+                    origen.Latitude, origen.Longitude,
+                    _ultimoDestino.Latitude, _ultimoDestino.Longitude);
+
+                // Si el usuario cambió origen o destino mientras se pedía la ruta,
+                // se descarta el resultado anterior.
+                if (version != _trayectoVersion)
+                    return;
+
+                if (puntos is { Count: > 1 })
+                {
+                    var ruta = new Polyline { StrokeColor = Colors.Orange, StrokeWidth = 8 };
+                    foreach (var punto in puntos)
+                        ruta.Geopath.Add(punto);
+                    mapCliente.MapElements.Add(ruta);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"No se pudo calcular la ruta de cotización: {ex}");
+            }
 
             var distanciaKm = TransporteService.HaversineDistanceKm(
                 origen.Latitude, origen.Longitude,

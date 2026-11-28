@@ -954,21 +954,17 @@ public partial class HomeConductor : ContentPage
                 foreach (var p in puntos)
                     poly.Geopath.Add(p);
             }
-            else
-            {
-                poly.Geopath.Add(origen);
-                poly.Geopath.Add(destino);
-            }
+            // Si no hay ruta disponible, dejamos visibles los dos puntos sin dibujar
+            // una diagonal que podría confundirse con una ruta real.
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Error obteniendo ruta conductor: {ex}");
             poly.Geopath.Clear();
-            poly.Geopath.Add(origen);
-            poly.Geopath.Add(destino);
         }
 
-        mapConductor.MapElements.Add(poly);
+        if (poly.Geopath.Count > 1)
+            mapConductor.MapElements.Add(poly);
 
         var distanciaKm = TransporteService.HaversineDistanceKm(s.LatitudOrigen, s.LongitudOrigen, s.LatitudDestino, s.LongitudDestino);
         var radioKm = Math.Max(1, distanciaKm / 2.0);
