@@ -457,7 +457,7 @@ public partial class ViajeClientePage : ContentPage
 
         if (_hub == null || _hub.State != HubConnectionState.Connected)
         {
-            await DisplayAlertAsync("Chat", "No hay conexión al servidor de mensajes. Revisá tu internet e intentá de nuevo.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "Chat", "No hay conexión al servidor de mensajes. Revisá tu internet e intentá de nuevo.", TipoDialogoMueve.Error);
             return;
         }
 
@@ -470,17 +470,28 @@ public partial class ViajeClientePage : ContentPage
 
     private async void Cancelar_Clicked(object? sender, EventArgs e)
     {
-        var motivo = await DisplayActionSheetAsync("¿Por qué querés cancelar?", "Volver", null, MotivosCancelacion.Cliente);
-        if (string.IsNullOrEmpty(motivo) || motivo == "Volver")
+        var motivo = await MueveDialog.SeleccionarAsync(
+            this,
+            "¿Por qué querés cancelar?",
+            MotivosCancelacion.Cliente,
+            "Volver",
+            "Elegí un motivo para informar al conductor.");
+        if (string.IsNullOrEmpty(motivo))
             return;
 
-        bool confirmar = await DisplayAlertAsync("MUEVE", $"¿Cancelar el viaje?\nMotivo: {motivo}", "Sí, cancelar", "No");
+        bool confirmar = await MueveDialog.ConfirmarAsync(
+            this,
+            "Cancelar viaje",
+            $"¿Querés cancelar el viaje?\nMotivo: {motivo}",
+            "Sí, cancelar",
+            "Volver",
+            TipoDialogoMueve.Advertencia);
         if (!confirmar)
             return;
 
         var (ok, mensaje) = await _transporteService.CancelarViajeAsync(_solicitudId, "Cliente", motivo);
         if (!ok)
-            await DisplayAlertAsync("MUEVE", mensaje ?? "No se pudo cancelar. Probá de nuevo.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "No se pudo cancelar", mensaje ?? "No se pudo cancelar. Probá de nuevo.", TipoDialogoMueve.Error);
 
         await RecargarAsync();
     }

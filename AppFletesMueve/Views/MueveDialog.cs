@@ -40,6 +40,19 @@ public static class MueveDialog
         await pagina.Navigation.PushModalAsync(dialogo, false);
         return await dialogo.Resultado;
     }
+
+    public static async Task<string?> SeleccionarAsync(
+        Page pagina,
+        string titulo,
+        IEnumerable<string> opciones,
+        string cancelar = "Volver",
+        string? mensaje = null,
+        TipoDialogoMueve tipo = TipoDialogoMueve.Advertencia)
+    {
+        var dialogo = new MueveSeleccionDialogPage(titulo, mensaje, opciones, cancelar, tipo);
+        await pagina.Navigation.PushModalAsync(dialogo, false);
+        return await dialogo.Resultado;
+    }
 }
 
 internal sealed class MueveDialogPage : ContentPage
@@ -185,6 +198,137 @@ internal sealed class MueveDialogPage : ContentPage
         finally
         {
             _resultado.TrySetResult(confirmar);
+        }
+    }
+
+    private static (string Icono, Color Color, Color FondoIcono) Estilo(TipoDialogoMueve tipo) => tipo switch
+    {
+        TipoDialogoMueve.Exito => ("✓", Color.FromArgb("#15803D"), Color.FromArgb("#DCFCE7")),
+        TipoDialogoMueve.Advertencia => ("!", Color.FromArgb("#C2410C"), Color.FromArgb("#FFEDD5")),
+        TipoDialogoMueve.Error => ("×", Color.FromArgb("#B91C1C"), Color.FromArgb("#FEE2E2")),
+        _ => ("i", Color.FromArgb("#1565C0"), Color.FromArgb("#DBEAFE"))
+    };
+}
+
+internal sealed class MueveSeleccionDialogPage : ContentPage
+{
+    private readonly TaskCompletionSource<string?> _resultado =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private bool _cerrado;
+
+    public Task<string?> Resultado => _resultado.Task;
+
+    public MueveSeleccionDialogPage(
+        string titulo,
+        string? mensaje,
+        IEnumerable<string> opciones,
+        string textoCancelar,
+        TipoDialogoMueve tipo)
+    {
+        NavigationPage.SetHasNavigationBar(this, false);
+        BackgroundColor = Color.FromArgb("#92000000");
+        Padding = new Thickness(24);
+
+        var (icono, color, fondoIcono) = Estilo(tipo);
+        var contenido = new VerticalStackLayout { Spacing = 10 };
+        contenido.Add(new Border
+        {
+            BackgroundColor = fondoIcono,
+            StrokeThickness = 0,
+            HeightRequest = 50,
+            WidthRequest = 50,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(25) },
+            Content = new Label
+            {
+                Text = icono,
+                TextColor = color,
+                FontSize = 25,
+                FontFamily = "OpenSansSemibold",
+                HorizontalTextAlignment = TextAlignment.Center,
+                VerticalTextAlignment = TextAlignment.Center
+            }
+        });
+        contenido.Add(new Label { Text = titulo, FontSize = 20, FontFamily = "OpenSansSemibold", TextColor = Color.FromArgb("#1F2937") });
+        if (!string.IsNullOrWhiteSpace(mensaje))
+            contenido.Add(new Label { Text = mensaje, FontSize = 14, FontFamily = "OpenSansRegular", TextColor = Color.FromArgb("#4B5563") });
+
+        var lista = new VerticalStackLayout { Spacing = 8, Margin = new Thickness(0, 4, 0, 2) };
+        foreach (var opcion in opciones.Where(o => !string.IsNullOrWhiteSpace(o)))
+        {
+            var valor = opcion;
+            var boton = new Button
+            {
+                Text = valor,
+                BackgroundColor = Colors.White,
+                TextColor = Color.FromArgb("#374151"),
+                BorderColor = Color.FromArgb("#E5E7EB"),
+                BorderWidth = 1,
+                FontFamily = "OpenSansSemibold",
+                FontSize = 14,
+                CornerRadius = 14,
+                HeightRequest = 46
+            };
+            boton.Clicked += async (_, _) => await CerrarAsync(valor);
+            lista.Add(boton);
+        }
+        contenido.Add(new ScrollView { Content = lista, MaximumHeightRequest = 260 });
+
+        var cancelar = new Button
+        {
+            Text = textoCancelar,
+            BackgroundColor = Colors.White,
+            TextColor = Color.FromArgb("#4B5563"),
+            BorderColor = Color.FromArgb("#D1D5DB"),
+            BorderWidth = 1,
+            FontFamily = "OpenSansSemibold",
+            FontSize = 14,
+            CornerRadius = 14,
+            HeightRequest = 46,
+            Margin = new Thickness(0, 4, 0, 0)
+        };
+        cancelar.Clicked += async (_, _) => await CerrarAsync(null);
+        contenido.Add(cancelar);
+
+        Content = new Grid
+        {
+            Children =
+            {
+                new Border
+                {
+                    BackgroundColor = Colors.White,
+                    Stroke = Color.FromArgb("#F3F4F6"),
+                    StrokeThickness = 1,
+                    StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(26) },
+                    Padding = 24,
+                    MaximumWidthRequest = 380,
+                    HorizontalOptions = LayoutOptions.Center,
+                    VerticalOptions = LayoutOptions.Center,
+                    Content = contenido
+                }
+            }
+        };
+    }
+
+    protected override bool OnBackButtonPressed()
+    {
+        _ = CerrarAsync(null);
+        return true;
+    }
+
+    private async Task CerrarAsync(string? opcion)
+    {
+        if (_cerrado)
+            return;
+
+        _cerrado = true;
+        try
+        {
+            if (Navigation.ModalStack.Contains(this))
+                await Navigation.PopModalAsync(false);
+        }
+        finally
+        {
+            _resultado.TrySetResult(opcion);
         }
     }
 
