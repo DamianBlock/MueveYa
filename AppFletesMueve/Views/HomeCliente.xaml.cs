@@ -95,7 +95,7 @@ namespace AppFletesMueve.Views
         private async Task ShowSolicitudRouteOnMap(SolicitudFleteDto solicitud)
         {
             _solicitudActivaId = solicitud.SolicitudFleteId;
-            try { await DisplayAlertAsync("MUEVE", "Tu viaje fue aceptado. El conductor está en camino.", "Aceptar"); } catch { }
+            try { await MostrarDialogoAsync("Viaje aceptado", "Tu viaje fue aceptado. El conductor está en camino.", TipoDialogoMueve.Exito); } catch { }
 
             mapCliente.Pins.Clear();
             mapCliente.MapElements.Clear();
@@ -125,7 +125,7 @@ namespace AppFletesMueve.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Error mostrando ruta en mapa: {ex}");
-                try { await DisplayAlertAsync("Ruta", "No se pudo calcular la ruta; se mostrará la ubicación sin ruta.", "Aceptar"); } catch { }
+                try { await MostrarDialogoAsync("Ruta alternativa", "No se pudo calcular la ruta; se mostrará la ubicación sin ruta.", TipoDialogoMueve.Advertencia); } catch { }
                 var fallback = new Polyline { StrokeColor = Colors.Gray, StrokeWidth = 4 };
                 fallback.Geopath.Add(origen);
                 fallback.Geopath.Add(destino);
@@ -138,13 +138,13 @@ namespace AppFletesMueve.Views
         {
             if (_solicitudActivaId == null)
             {
-                await DisplayAlertAsync("Chat", "No hay una solicitud activa para chatear.", "Aceptar");
+                await MostrarDialogoAsync("Chat", "No hay una solicitud activa para chatear.", TipoDialogoMueve.Informacion);
                 return;
             }
 
             if (_hubCliente == null)
             {
-                await DisplayAlertAsync("Chat", "No hay conexión al servidor de mensajes.", "Aceptar");
+                await MostrarDialogoAsync("Chat", "No hay conexión al servidor de mensajes.", TipoDialogoMueve.Error);
                 return;
             }
 
@@ -237,17 +237,14 @@ namespace AppFletesMueve.Views
         }
         private async void VerMapa_Clicked(object? sender, EventArgs e)
         {
-            await DisplayAlertAsync(
-                "MUEVE",
-                "Aquí se abrirá el mapa interactivo.",
-                "Aceptar");
+            await MostrarDialogoAsync("Mapa", "Aquí se abrirá el mapa interactivo.", TipoDialogoMueve.Informacion);
         }
         private async void BuscarDestino_Clicked(object? sender, EventArgs e)
         {
             var texto = txtDestino.Text?.Trim();
             if (string.IsNullOrEmpty(texto))
             {
-                await DisplayAlertAsync("MUEVE", "Ingrese un destino.", "Aceptar");
+                await MostrarDialogoAsync("Falta el destino", "Ingresá un destino para continuar.", TipoDialogoMueve.Advertencia);
                 return;
             }
 
@@ -260,7 +257,7 @@ namespace AppFletesMueve.Views
                 var loc = locations?.FirstOrDefault();
                 if (loc == null)
                 {
-                    await DisplayAlertAsync("MUEVE", "No se encontró la ubicación.", "Aceptar");
+                    await MostrarDialogoAsync("Ubicación no encontrada", "No se encontró la ubicación indicada.", TipoDialogoMueve.Advertencia);
                     return;
                 }
 
@@ -268,7 +265,7 @@ namespace AppFletesMueve.Views
             }
             catch (Exception ex)
             {
-                await DisplayAlertAsync("MUEVE", "Error buscando destino.", "Aceptar");
+                await MostrarDialogoAsync("No se pudo buscar", "No se pudo buscar el destino. Intentá de nuevo.", TipoDialogoMueve.Error);
                 System.Diagnostics.Debug.WriteLine(ex);
             }
         }
@@ -278,7 +275,7 @@ namespace AppFletesMueve.Views
             var texto = txtOrigen.Text?.Trim();
             if (string.IsNullOrEmpty(texto))
             {
-                await DisplayAlertAsync("MUEVE", "Ingrese un origen.", "Aceptar");
+                await MostrarDialogoAsync("Falta el origen", "Ingresá un origen para continuar.", TipoDialogoMueve.Advertencia);
                 return;
             }
 
@@ -291,7 +288,7 @@ namespace AppFletesMueve.Views
                 var loc = locations?.FirstOrDefault();
                 if (loc == null)
                 {
-                    await DisplayAlertAsync("MUEVE", "No se encontró la ubicación.", "Aceptar");
+                    await MostrarDialogoAsync("Ubicación no encontrada", "No se encontró la ubicación indicada.", TipoDialogoMueve.Advertencia);
                     return;
                 }
 
@@ -301,7 +298,7 @@ namespace AppFletesMueve.Views
             }
             catch (Exception ex)
             {
-                await DisplayAlertAsync("MUEVE", "Error buscando origen.", "Aceptar");
+                await MostrarDialogoAsync("No se pudo buscar", "No se pudo buscar el origen. Intentá de nuevo.", TipoDialogoMueve.Error);
                 System.Diagnostics.Debug.WriteLine(ex);
             }
         }
@@ -330,11 +327,13 @@ namespace AppFletesMueve.Views
             object? sender,
             TappedEventArgs e)
         {
-            bool salir = await DisplayAlertAsync(
+            bool salir = await MueveDialog.ConfirmarAsync(
+                this,
                 "Cerrar sesión",
-                "¿Deseas cerrar sesión?",
-                "Sí",
-                "No");
+                "¿Deseás cerrar sesión?",
+                "Sí, cerrar",
+                "Cancelar",
+                TipoDialogoMueve.Advertencia);
 
             if (!salir)
                 return;
@@ -420,7 +419,7 @@ namespace AppFletesMueve.Views
             var detalle = await _placesService.ObtenerDetalleAsync(sugerencia.PlaceId);
             if (detalle is null)
             {
-                await DisplayAlertAsync("MUEVE", "No se pudo obtener la ubicación seleccionada.", "Aceptar");
+                await MostrarDialogoAsync("Ubicación no disponible", "No se pudo obtener la ubicación seleccionada.", TipoDialogoMueve.Error);
                 return;
             }
 
@@ -475,7 +474,7 @@ namespace AppFletesMueve.Views
             var detalle = await _placesService.ObtenerDetalleAsync(sugerencia.PlaceId);
             if (detalle is null)
             {
-                await DisplayAlertAsync("MUEVE", "No se pudo obtener la ubicación seleccionada.", "Aceptar");
+                await MostrarDialogoAsync("Ubicación no disponible", "No se pudo obtener la ubicación seleccionada.", TipoDialogoMueve.Error);
                 return;
             }
 
@@ -487,21 +486,26 @@ namespace AppFletesMueve.Views
             {
                 if (_ultimoDestino == null)
                 {
-                    await DisplayAlertAsync("MUEVE", "Primero buscá y seleccioná un destino.", "Aceptar");
+                    await MostrarDialogoAsync("Falta el destino", "Primero buscá y seleccioná un destino.", TipoDialogoMueve.Advertencia);
                     return;
                 }
 
                 if (_cargaSeleccionada.Count == 0)
                 {
-                    await DisplayAlertAsync("MUEVE", "Primero indicá qué vas a trasladar.", "Aceptar");
+                    await MostrarDialogoAsync("Falta la carga", "Primero indicá qué vas a trasladar.", TipoDialogoMueve.Advertencia);
                     return;
                 }
                 var promocion = await _transporteService.ObtenerPromocionPrimerViajeAsync(SesionUsuario.UsuarioId);
                 var detallePromocion = promocion?.Disponible == true
                     ? $"\n\n¡Promo de bienvenida! {promocion.Mensaje}"
                     : string.Empty;
-                bool confirmar = await DisplayAlertAsync("Confirmar",
-                    $"Tarifa para {vm.Nombre}: ${vm.Precio:N0}.{detallePromocion}\n\n¿Querés solicitarlo?", "Sí", "No");
+                bool confirmar = await MueveDialog.ConfirmarAsync(
+                    this,
+                    "Confirmar solicitud",
+                    $"Tarifa para {vm.Nombre}: ${vm.Precio:N0}.{detallePromocion}\n\n¿Querés solicitarlo?",
+                    "Sí, solicitar",
+                    "Cancelar",
+                    TipoDialogoMueve.Informacion);
                 if (!confirmar) return;
 
                 var origenLat = _ultimoOrigen?.Latitude ?? Preferences.Get("UltimaLat", 0.0);
@@ -530,7 +534,7 @@ namespace AppFletesMueve.Views
                         var mensaje = $"Solicitud creada. Importe a pagar: ${precioCliente:N0}.";
                         if (resultado.DescuentoPromocional > 0)
                             mensaje += $"\n\nPromo aplicada: ahorraste ${resultado.DescuentoPromocional:N0}.";
-                        await DisplayAlertAsync("MUEVE", mensaje, "Aceptar");
+                        await MostrarDialogoAsync("Solicitud creada", mensaje, TipoDialogoMueve.Exito);
                         // Unirse al grupo de la solicitud para recibir actualizaciones del conductor
                         if (_hubCliente != null && _hubCliente.State == HubConnectionState.Connected)
                         {
@@ -546,12 +550,12 @@ namespace AppFletesMueve.Views
                     }
                     else
                     {
-                        await DisplayAlertAsync("MUEVE", "No se pudo crear la solicitud.", "Aceptar");
+                        await MostrarDialogoAsync("No se pudo crear", "No se pudo crear la solicitud.", TipoDialogoMueve.Error);
                     }
                 }
                 catch (Exception ex)
                 {
-                    await DisplayAlertAsync("MUEVE", "Error al crear la solicitud.", "Aceptar");
+                    await MostrarDialogoAsync("No se pudo crear", "Error al crear la solicitud.", TipoDialogoMueve.Error);
                     System.Diagnostics.Debug.WriteLine(ex);
                 }
             }
@@ -638,7 +642,7 @@ namespace AppFletesMueve.Views
             var centro = mapCliente.VisibleRegion?.Center;            
             if (centro is null)
             {
-                await DisplayAlertAsync("MUEVE", "Mové el mapa un poco e intentá de nuevo.", "Aceptar");
+                await MostrarDialogoAsync("Ubicación no disponible", "Mové el mapa un poco e intentá de nuevo.", TipoDialogoMueve.Advertencia);
                 return;
             }
 
@@ -733,20 +737,20 @@ namespace AppFletesMueve.Views
             await OcultarTecladoAsync();
             if (_ultimoDestino is not { } destino)
             {
-                await DisplayAlertAsync("MUEVE", "Primero buscá y seleccioná un destino.", "Aceptar");
+                await MostrarDialogoAsync("Falta el destino", "Primero buscá y seleccioná un destino.", TipoDialogoMueve.Advertencia);
                 return;
             }
 
             if (_cargaSeleccionada.Count == 0)
             {
-                await DisplayAlertAsync("MUEVE", "Primero indicá qué vas a trasladar.", "Aceptar");
+                await MostrarDialogoAsync("Falta la carga", "Primero indicá qué vas a trasladar.", TipoDialogoMueve.Advertencia);
                 return;
             }
 
             var (origenLat, origenLon) = ObtenerOrigen();
             if (origenLat == 0 && origenLon == 0)
             {
-                await DisplayAlertAsync("MUEVE", "Indicá el origen del viaje.", "Aceptar");
+                await MostrarDialogoAsync("Falta el origen", "Indicá el origen del viaje.", TipoDialogoMueve.Advertencia);
                 return;
             }
 
@@ -760,7 +764,7 @@ namespace AppFletesMueve.Views
                 var cotizacion = await _transporteService.CotizarAsync(distanciaKm, "Inmediato", _cargaSeleccionada);
                 if (cotizacion == null)
                 {
-                    await DisplayAlertAsync("MUEVE", "No se pudo calcular la tarifa. Probá de nuevo.", "Aceptar");
+                    await MostrarDialogoAsync("No se pudo calcular", "No se pudo calcular la tarifa. Probá de nuevo.", TipoDialogoMueve.Error);
                     return;
                 }
 
@@ -845,7 +849,7 @@ namespace AppFletesMueve.Views
                 var resultado = await _transporteService.CrearSolicitud(request);
                 if (resultado == null)
                 {
-                    await DisplayAlertAsync("MUEVE", "No se pudo crear la solicitud.", "Aceptar");
+                    await MostrarDialogoAsync("No se pudo crear", "No se pudo crear la solicitud.", TipoDialogoMueve.Error);
                     return;
                 }
 
@@ -871,6 +875,10 @@ namespace AppFletesMueve.Views
             if (activo != null)
                 await Navigation.PushAsync(new ViajeClientePage(activo.SolicitudFleteId));
         }
+
+        private Task MostrarDialogoAsync(string titulo, string mensaje, TipoDialogoMueve tipo) =>
+            MueveDialog.MostrarAsync(this, titulo, mensaje, tipo);
+
         private async Task OcultarTecladoAsync()
         {
             try
