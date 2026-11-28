@@ -1,10 +1,14 @@
 using System;
+using AppFletesMueve.Api.Data;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace AppFletesMueve.Api.Migrations
 {
+    [DbContext(typeof(MueveDbContext))]
+    [Migration("20261128190000_AgregarPinSeguridadViaje")]
     /// <inheritdoc />
     public partial class AgregarPinSeguridadViaje : Migration
     {
