@@ -97,7 +97,10 @@ namespace AppFletesMueve.Services
     {
         private static int _cerrando;
 
-        public static async Task CerrarAsync(string? mensaje = null, bool avisarAlServidor = false)
+        public static async Task CerrarAsync(
+            string? mensaje = null,
+            bool avisarAlServidor = false,
+            TipoDialogoMueve tipoMensaje = TipoDialogoMueve.Advertencia)
         {
             if (Interlocked.Exchange(ref _cerrando, 1) != 0)
                 return;
@@ -130,7 +133,7 @@ namespace AppFletesMueve.Services
 
                         var pagina = app.Windows[0].Page;
                         if (pagina != null)
-                            await MueveDialog.MostrarAsync(pagina, "Sesión cerrada", mensaje, TipoDialogoMueve.Advertencia);
+                            await MueveDialog.MostrarAsync(pagina, "Sesión cerrada", mensaje, tipoMensaje);
                     }
                 });
             }

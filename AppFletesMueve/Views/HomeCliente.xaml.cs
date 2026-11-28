@@ -299,10 +299,10 @@ namespace AppFletesMueve.Views
             if (!salir)
                 return;
 
-            if (Application.Current is { } app && app.Windows.Count > 0)
-            {
-                app.Windows[0].Page = new NavigationPage(new LoginPage());
-            }
+            await SesionService.CerrarAsync(
+                "Cerraste sesión correctamente.",
+                avisarAlServidor: true,
+                tipoMensaje: TipoDialogoMueve.Exito);
         }
         private void AbrirMenu_Tapped(object? sender, TappedEventArgs e)
         {

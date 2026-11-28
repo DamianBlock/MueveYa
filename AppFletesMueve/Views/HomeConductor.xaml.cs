@@ -1250,11 +1250,10 @@ public partial class HomeConductor : ContentPage
             TipoDialogoMueve.Advertencia);
         if (!salir) return;
 
-        await new UsuarioService().CerrarSesionAsync();
-        Preferences.Clear();
-        var app = Application.Current;
-        if (app?.Windows?.Count > 0)
-            app.Windows[0].Page = new NavigationPage(new LoginPage());
+        await SesionService.CerrarAsync(
+            "Cerraste sesión correctamente.",
+            avisarAlServidor: true,
+            tipoMensaje: TipoDialogoMueve.Exito);
     }
 
     private Task MostrarDialogoAsync(string titulo, string mensaje, TipoDialogoMueve tipo) =>
