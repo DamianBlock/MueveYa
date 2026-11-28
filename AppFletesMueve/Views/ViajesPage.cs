@@ -180,7 +180,7 @@ public class ViajesPage : ContentPage
         }
     };
 
-    private static Border CrearTarjeta(SolicitudFleteDto viaje, bool esConductor)
+    private Border CrearTarjeta(SolicitudFleteDto viaje, bool esConductor)
     {
         var colorEstado = viaje.Estado switch
         {
@@ -193,29 +193,48 @@ public class ViajesPage : ContentPage
         var importe = esConductor || viaje.PrecioCliente <= 0 ? viaje.Precio : viaje.PrecioCliente;
         var precio = importe.ToString("C0", CultureInfo.GetCultureInfo("es-AR"));
 
+        var contenido = new VerticalStackLayout
+        {
+            Spacing = 6,
+            Children =
+            {
+                CrearFila(
+                    new Label { Text = fecha, TextColor = Color.FromArgb("#757575"), FontSize = 13 },
+                    new Label { Text = viaje.Estado, TextColor = Color.FromArgb(colorEstado), FontAttributes = FontAttributes.Bold }),
+                new Label { Text = viaje.DireccionOrigen, TextColor = Color.FromArgb("#212121"), FontAttributes = FontAttributes.Bold, LineBreakMode = LineBreakMode.TailTruncation },
+                new Label { Text = $"Hasta: {viaje.DireccionDestino}", TextColor = Color.FromArgb("#555555"), LineBreakMode = LineBreakMode.TailTruncation },
+                CrearFila(
+                    new Label { Text = rol, TextColor = Color.FromArgb("#757575"), FontSize = 13, LineBreakMode = LineBreakMode.TailTruncation },
+                    new Label { Text = precio, TextColor = Color.FromArgb("#212121"), FontAttributes = FontAttributes.Bold })
+            }
+        };
+
+        if (!esConductor && EsViajeActivo(viaje.Estado))
+        {
+            var abrir = new Button
+            {
+                Text = "Ver viaje actual",
+                BackgroundColor = Color.FromArgb("#E65100"),
+                TextColor = Colors.White,
+                CornerRadius = 12,
+                FontAttributes = FontAttributes.Bold,
+                Margin = new Thickness(0, 6, 0, 0)
+            };
+            abrir.Clicked += async (_, _) => await Navigation.PushAsync(new ViajeClientePage(viaje.SolicitudFleteId));
+            contenido.Add(abrir);
+        }
+
         return new Border
         {
             BackgroundColor = Colors.White,
             Stroke = Color.FromArgb("#E0E0E0"),
             StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(14) },
             Padding = 14,
-            Content = new VerticalStackLayout
-            {
-                Spacing = 6,
-                Children =
-                {
-                    CrearFila(
-                        new Label { Text = fecha, TextColor = Color.FromArgb("#757575"), FontSize = 13 },
-                        new Label { Text = viaje.Estado, TextColor = Color.FromArgb(colorEstado), FontAttributes = FontAttributes.Bold }),
-                    new Label { Text = viaje.DireccionOrigen, TextColor = Color.FromArgb("#212121"), FontAttributes = FontAttributes.Bold, LineBreakMode = LineBreakMode.TailTruncation },
-                    new Label { Text = $"Hasta: {viaje.DireccionDestino}", TextColor = Color.FromArgb("#555555"), LineBreakMode = LineBreakMode.TailTruncation },
-                    CrearFila(
-                        new Label { Text = rol, TextColor = Color.FromArgb("#757575"), FontSize = 13, LineBreakMode = LineBreakMode.TailTruncation },
-                        new Label { Text = precio, TextColor = Color.FromArgb("#212121"), FontAttributes = FontAttributes.Bold })
-                }
-            }
+            Content = contenido
         };
     }
+
+    private static bool EsViajeActivo(string estado) => estado is "Pendiente" or "Aceptada" or "EnOrigen" or "EnCurso" or "EnDestino";
 
     private static Grid CrearFila(View izquierda, View derecha)
     {

@@ -37,7 +37,7 @@ namespace AppFletesMueve.Views
         private int? _solicitudActivaId;
         // private Pin? _pinConductor;
         private readonly CotizacionViewModel _cotizacionVm = new();
-        private bool _viajeActivoVerificado;
+        private int _abriendoViajeActivo;
         private int _trayectoVersion;
 
         public HomeCliente(IDirectionsService directionsService, TransporteService transporteService, PlacesService placesService, IChatPageFactory chatPageFactory)
@@ -50,7 +50,6 @@ namespace AppFletesMueve.Views
             InitializeComponent();
             SizeChanged += (_, _) => scrollPanel.MaximumHeightRequest = Math.Max(Height * 0.55, 200);
             sheetCotizacion.BindingContext = _cotizacionVm;
-            Loaded += async (_, _) => await VerificarViajeActivoAsync();
             mapCliente.MapClicked += async (_, _) => await OcultarTecladoAsync();
 
             string nombre = Preferences.Get("Nombre", "Cliente");
@@ -79,7 +78,7 @@ namespace AppFletesMueve.Views
             _hubCliente.On<SolicitudFleteDto>("SolicitudAceptada", async solicitud =>
             {
                 if (solicitud.ClienteId != SesionUsuario.UsuarioId) return;
-                await MainThread.InvokeOnMainThreadAsync(async () => await ShowSolicitudRouteOnMap(solicitud));
+                await MainThread.InvokeOnMainThreadAsync(async () => await AbrirViajeActivoAsync(solicitud));
             });
 
             try
@@ -89,40 +88,6 @@ namespace AppFletesMueve.Views
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Hub start failed: {ex}");
-            }
-        }
-
-        // Muestra en el mapa la solicitud aceptada: pins, ruta (o fallback) y notificación al usuario
-        private async Task ShowSolicitudRouteOnMap(SolicitudFleteDto solicitud)
-        {
-            _solicitudActivaId = solicitud.SolicitudFleteId;
-            try { await MostrarDialogoAsync("Viaje aceptado", "Tu viaje fue aceptado. El conductor está en camino.", TipoDialogoMueve.Exito); } catch { }
-
-            mapCliente.Pins.Clear();
-            mapCliente.MapElements.Clear();
-
-            var origen = new Location(solicitud.LatitudOrigen, solicitud.LongitudOrigen);
-            var destino = new Location(solicitud.LatitudDestino, solicitud.LongitudDestino);
-            mapCliente.Pins.Add(new Pin { Label = "Origen: " + solicitud.DireccionOrigen, Location = origen });
-            mapCliente.Pins.Add(new Pin { Label = "Destino: " + solicitud.DireccionDestino, Location = destino });
-
-            try
-            {
-                var puntos = await _directionsService.GetRoutePointsAsync(solicitud.LatitudOrigen, solicitud.LongitudOrigen, solicitud.LatitudDestino, solicitud.LongitudDestino);
-                var linea = new Polyline { StrokeColor = Colors.Orange, StrokeWidth = 8 };
-                if (puntos != null && puntos.Count > 0)
-                {
-                    foreach (var p in puntos) linea.Geopath.Add(p);
-                }
-                if (linea.Geopath.Count > 1)
-                    mapCliente.MapElements.Add(linea);
-                mapCliente.MoveToRegion(MapSpan.FromCenterAndRadius(origen, Distance.FromKilometers(2)));
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Error mostrando ruta en mapa: {ex}");
-                try { await MostrarDialogoAsync("Ruta no disponible", "No se pudo calcular la ruta por calles. Se muestran las ubicaciones del viaje.", TipoDialogoMueve.Advertencia); } catch { }
-                mapCliente.MoveToRegion(MapSpan.FromCenterAndRadius(origen, Distance.FromKilometers(2)));
             }
         }
 
@@ -183,6 +148,10 @@ namespace AppFletesMueve.Views
             {
                 System.Diagnostics.Debug.WriteLine($"Error SignalR cliente: {ex}");
             }
+
+            // Al volver desde Pagos, Promos u otra pestaña, se recupera el viaje
+            // activo y se abre su detalle (donde el cliente ve el PIN).
+            await VerificarViajeActivoAsync();
         }
 
         protected override async void OnDisappearing()
@@ -877,14 +846,31 @@ namespace AppFletesMueve.Views
 
         private async Task VerificarViajeActivoAsync()
         {
-            if (_viajeActivoVerificado)
-                return;
-
-            _viajeActivoVerificado = true;
-
             var activo = await _transporteService.ObtenerViajeActivoDeCliente(SesionUsuario.UsuarioId);
             if (activo != null)
-                await Navigation.PushAsync(new ViajeClientePage(activo.SolicitudFleteId));
+                await AbrirViajeActivoAsync(activo);
+        }
+
+        private async Task AbrirViajeActivoAsync(SolicitudFleteDto solicitud)
+        {
+            if (Interlocked.CompareExchange(ref _abriendoViajeActivo, 1, 0) != 0)
+                return;
+
+            try
+            {
+                _solicitudActivaId = solicitud.SolicitudFleteId;
+
+                // Evita apilar la misma pantalla por una reconexión de SignalR o
+                // por una nueva aparición de la pestaña Inicio.
+                if (Navigation.NavigationStack.LastOrDefault() is ViajeClientePage)
+                    return;
+
+                await Navigation.PushAsync(new ViajeClientePage(solicitud.SolicitudFleteId));
+            }
+            finally
+            {
+                Volatile.Write(ref _abriendoViajeActivo, 0);
+            }
         }
 
         private Task MostrarDialogoAsync(string titulo, string mensaje, TipoDialogoMueve tipo) =>
