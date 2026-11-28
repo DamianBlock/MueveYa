@@ -25,7 +25,7 @@ public partial class CompletarPerfilConductorPage : ContentPage
             !double.TryParse(txtCapacidadKg.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out var capacidad) ||
             !double.TryParse(txtVolumenM3.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out var volumen))
             {
-            await DisplayAlertAsync("MUEVE", "Completá todos los campos correctamente.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "Completá tus datos", "Completá todos los campos correctamente.", TipoDialogoMueve.Advertencia);
             return;
         }
 
@@ -36,14 +36,14 @@ public partial class CompletarPerfilConductorPage : ContentPage
 
             if (!okConductor)
                 {
-                await DisplayAlertAsync("MUEVE", errorConductor ?? "No se pudo crear el perfil de conductor.", "Aceptar");
+                await MueveDialog.MostrarAsync(this, "No se pudo crear el perfil", errorConductor ?? "No se pudo crear el perfil de conductor.", TipoDialogoMueve.Error);
                 return;
             }
 
             var conductor = await _transporteService.ObtenerConductorPorUsuario(SesionUsuario.UsuarioId);
             if (conductor is null)
             {
-                await DisplayAlertAsync("MUEVE", "No se pudo recuperar el perfil creado.", "Aceptar");
+                await MueveDialog.MostrarAsync(this, "No se pudo recuperar", "No se pudo recuperar el perfil creado.", TipoDialogoMueve.Error);
                 return;
             }
 
@@ -61,11 +61,11 @@ public partial class CompletarPerfilConductorPage : ContentPage
 
             if (!okVehiculo)
             {
-                await DisplayAlertAsync("MUEVE", errorVehiculo ?? "No se pudo registrar el vehículo.", "Aceptar");
+                await MueveDialog.MostrarAsync(this, "No se pudo registrar el vehículo", errorVehiculo ?? "No se pudo registrar el vehículo.", TipoDialogoMueve.Error);
                 return;
             }
 
-            await DisplayAlertAsync("MUEVE", "Perfil de conductor creado correctamente.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "Perfil creado", "Perfil de conductor creado correctamente.", TipoDialogoMueve.Exito);
 
             var app = Application.Current;
             if (app?.Windows?.Count > 0)
@@ -73,7 +73,7 @@ public partial class CompletarPerfilConductorPage : ContentPage
         }
         catch (Exception ex)
         {
-            await DisplayAlertAsync("MUEVE", "No se pudo conectar con el servidor.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "Sin conexión", "No se pudo conectar con el servidor.", TipoDialogoMueve.Error);
             System.Diagnostics.Debug.WriteLine($"Error al completar perfil: {ex}");
         }
     }

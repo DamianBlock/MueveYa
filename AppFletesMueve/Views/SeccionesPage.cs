@@ -335,16 +335,22 @@ public class AyudaPage : ContentPage
         }
         catch
         {
-            await DisplayAlertAsync("Ayuda", "No se pudo abrir la aplicación. Probá escribirnos por otro medio.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "Ayuda", "No se pudo abrir la aplicación. Probá escribirnos por otro medio.", TipoDialogoMueve.Error);
         }
     }
 
     private async void SolicitarEliminacionAsync(object? sender, EventArgs e)
     {
-        var confirmar = await DisplayAlertAsync("Eliminar cuenta", "La solicitud será revisada por soporte. Los datos pueden conservarse temporalmente por reclamos u obligaciones legales. ¿Querés continuar?", "Solicitar", "Cancelar");
+        var confirmar = await MueveDialog.ConfirmarAsync(
+            this,
+            "Solicitar eliminación",
+            "La solicitud será revisada por soporte. Los datos pueden conservarse temporalmente por reclamos u obligaciones legales. ¿Querés continuar?",
+            "Solicitar",
+            "Cancelar",
+            TipoDialogoMueve.Advertencia);
         if (!confirmar) return;
 
         var resultado = await new AppFletesMueve.Services.UsuarioService().SolicitarEliminacionAsync();
-        await DisplayAlertAsync("MUEVE", resultado.Mensaje, "Aceptar");
+        await MueveDialog.MostrarAsync(this, resultado.Ok ? "Solicitud registrada" : "No se pudo procesar", resultado.Mensaje, resultado.Ok ? TipoDialogoMueve.Exito : TipoDialogoMueve.Error);
     }
 }

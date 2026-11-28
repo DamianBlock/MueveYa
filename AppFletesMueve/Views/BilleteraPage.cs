@@ -141,7 +141,7 @@ public class BilleteraPage : ContentPage
         {
             if (_fechaDesde.Date > _fechaHasta.Date)
             {
-                await DisplayAlertAsync("Fechas", "La fecha inicial debe ser anterior a la final.", "Aceptar");
+                await MueveDialog.MostrarAsync(this, "Fechas", "La fecha inicial debe ser anterior a la final.", TipoDialogoMueve.Advertencia);
                 return;
             }
             await CargarAsync();

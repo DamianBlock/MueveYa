@@ -130,7 +130,7 @@ namespace AppFletesMueve.Services
 
                         var pagina = app.Windows[0].Page;
                         if (pagina != null)
-                            await pagina.DisplayAlertAsync("MUEVE", mensaje, "Aceptar");
+                            await MueveDialog.MostrarAsync(pagina, "Sesión cerrada", mensaje, TipoDialogoMueve.Advertencia);
                     }
                 });
             }

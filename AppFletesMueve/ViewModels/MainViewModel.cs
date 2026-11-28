@@ -1,5 +1,6 @@
 ﻿using AppFletesMueve.Models;
 using AppFletesMueve.Services;
+using AppFletesMueve.Views;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -92,14 +93,14 @@ namespace AppFletesMueve.ViewModels
             if (VehiculoSeleccionado == null)
             {
                 if (page != null)
-                    await page.DisplayAlertAsync("MUEVE", "Seleccioná un vehículo antes de confirmar.", "OK");
+                    await MueveDialog.MostrarAsync(page, "Seleccioná un vehículo", "Seleccioná un vehículo antes de confirmar.", TipoDialogoMueve.Advertencia);
                 return;
             }
 
             if (SesionUsuario.UsuarioId == 0)
             {
                 if (page != null)
-                    await page.DisplayAlertAsync("MUEVE", "Debés iniciar sesión para confirmar un flete.", "OK");
+                    await MueveDialog.MostrarAsync(page, "Iniciá sesión", "Debés iniciar sesión para confirmar un flete.", TipoDialogoMueve.Advertencia);
                 return;
             }
 
@@ -121,9 +122,11 @@ namespace AppFletesMueve.ViewModels
             };
 
             string mensaje;
+            var creada = false;
             try
             {
                 var resultado = await _transporteService.CrearSolicitud(request);
+                creada = resultado != null;
                 mensaje = resultado != null
                     ? $"Solicitud creada. Precio estimado: ${resultado.Precio:0.00}. Buscando conductor..."
                     : "No se pudo crear la solicitud. Intentá de nuevo.";
@@ -135,7 +138,7 @@ namespace AppFletesMueve.ViewModels
             }
 
             if (page != null)
-                await page.DisplayAlertAsync("MUEVE", mensaje, "OK");
+                await MueveDialog.MostrarAsync(page, creada ? "Solicitud creada" : "No se pudo crear", mensaje, creada ? TipoDialogoMueve.Exito : TipoDialogoMueve.Error);
         }
         public event PropertyChangedEventHandler? PropertyChanged;
 

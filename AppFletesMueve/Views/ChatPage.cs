@@ -213,7 +213,7 @@ namespace AppFletesMueve.Views
                 await AsegurarConexionAsync();
                 if (_hub.State != HubConnectionState.Connected)
                 {
-                    await DisplayAlertAsync("Chat", "No se pudo enviar el mensaje. Revisá tu conexión.", "Aceptar");
+                    await MueveDialog.MostrarAsync(this, "Chat", "No se pudo enviar el mensaje. Revisá tu conexión.", TipoDialogoMueve.Error);
                     return;
                 }
                 await _hub.SendAsync("SendMessageToGroup", _groupName, _userName, text);

@@ -34,7 +34,7 @@ namespace AppFletesMueve
                     {
                         var page = Current?.Windows.FirstOrDefault()?.Page;
                         if (page != null)
-                            await page.DisplayAlertAsync("Error", "Ocurrió un error inesperado.", "Aceptar");
+                            await MueveDialog.MostrarAsync(page, "Error inesperado", "Ocurrió un error inesperado.", TipoDialogoMueve.Error);
                     }
                     catch { }
                 });
