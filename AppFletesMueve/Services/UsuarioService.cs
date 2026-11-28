@@ -6,7 +6,10 @@ using System.Text.Json;
 
 namespace AppFletesMueve.Services
 {
-    public sealed record ResultadoLogin(Usuario? Usuario, bool RequiereConfirmacionSesion);
+    public sealed record ResultadoLogin(
+        Usuario? Usuario,
+        bool RequiereConfirmacionSesion,
+        string? MensajeError = null);
 
     public class UsuarioService
     {
@@ -136,8 +139,8 @@ namespace AppFletesMueve.Services
             try
             {
                 contenido = await response.Content.ReadAsStringAsync();
+                // No registrar el cuerpo: una respuesta exitosa contiene el token de sesión.
                 System.Diagnostics.Debug.WriteLine($"API STATUS: {(int)response.StatusCode}");
-                System.Diagnostics.Debug.WriteLine($"API RESPUESTA: {contenido}");
             }
             catch (Exception ex)
             {
@@ -147,14 +150,22 @@ namespace AppFletesMueve.Services
             if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
                 return new ResultadoLogin(null, true);
 
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                return new ResultadoLogin(null, false, "El correo o la contraseña no son correctos.");
+
+            if (response.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+                return new ResultadoLogin(null, false, "Realizaste demasiados intentos. Esperá 10 minutos antes de volver a intentar.");
+
             if (!response.IsSuccessStatusCode)
-                return new ResultadoLogin(null, false);
+                return new ResultadoLogin(null, false, "El servidor no pudo procesar el inicio de sesión. Intentá nuevamente en unos minutos.");
 
             var usuario = JsonSerializer.Deserialize<Usuario>(contenido, new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true
             });
-            return new ResultadoLogin(usuario, false);
+            return usuario == null
+                ? new ResultadoLogin(null, false, "El servidor devolvió una respuesta inválida. Intentá nuevamente.")
+                : new ResultadoLogin(usuario, false);
         }
 
         public async Task<(bool Success, string Message)> SolicitarRecuperacionPasswordAsync(string? email)
