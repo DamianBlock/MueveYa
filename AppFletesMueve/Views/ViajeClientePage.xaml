@@ -64,7 +64,7 @@
                             StrokeShape="RoundRectangle 10"
                             Padding="12">
                         <VerticalStackLayout Spacing="3">
-                            <Label Text="PIN de seguridad"
+                            <Label Text="Código para iniciar el viaje"
                                    FontAttributes="Bold"
                                    TextColor="#E65100"/>
                             <Label x:Name="lblPinSeguridad"
@@ -72,7 +72,7 @@
                                    FontAttributes="Bold"
                                    CharacterSpacing="6"
                                    TextColor="#212121"/>
-                            <Label Text="Compartilo con el conductor cuando llegue al origen."
+                            <Label Text="Mostralo al conductor únicamente cuando llegue al origen. No lo compartas por chat."
                                    FontSize="12"
                                    TextColor="#757575"/>
                         </VerticalStackLayout>
