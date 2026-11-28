@@ -25,21 +25,24 @@ public partial class LoginPage : ContentPage
         }
         catch (Exception ex)
         {
-            await DisplayAlertAsync(
+            await MueveDialog.MostrarAsync(
+                this,
                 "Error de conexión",
                 "No se pudo conectar con el servidor. Verificá tu conexión e intentá de nuevo.",
-                "Aceptar");
+                TipoDialogoMueve.Error);
             System.Diagnostics.Debug.WriteLine($"Error de login: {ex}");
             return;
         }
 
         if (resultado.RequiereConfirmacionSesion)
         {
-            var continuar = await DisplayAlertAsync(
+            var continuar = await MueveDialog.ConfirmarAsync(
+                this,
                 "Sesión activa",
                 "Este usuario ya tiene una sesión iniciada en otro dispositivo. Si continuás, se cerrará aquella sesión.",
                 "Continuar",
-                "Cancelar");
+                "Cancelar",
+                TipoDialogoMueve.Advertencia);
             if (!continuar)
                 return;
 
@@ -49,7 +52,7 @@ public partial class LoginPage : ContentPage
             }
             catch (Exception ex)
             {
-                await DisplayAlertAsync("Error de conexión", "No se pudo confirmar el inicio de sesión. Intentá de nuevo.", "Aceptar");
+                await MueveDialog.MostrarAsync(this, "Error de conexión", "No se pudo confirmar el inicio de sesión. Intentá de nuevo.", TipoDialogoMueve.Error);
                 System.Diagnostics.Debug.WriteLine($"Error confirmando login: {ex}");
                 return;
             }
@@ -58,7 +61,7 @@ public partial class LoginPage : ContentPage
         var usuario = resultado.Usuario;
         if (usuario == null)
         {
-            await DisplayAlertAsync("Error", "No se pudo iniciar sesión. Verificá tus datos e intentá de nuevo.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "Error", "No se pudo iniciar sesión. Verificá tus datos e intentá de nuevo.", TipoDialogoMueve.Error);
             return;
         }
 

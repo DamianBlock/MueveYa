@@ -15,14 +15,18 @@ public partial class RecuperarPasswordPage : ContentPage
     private async void EnviarCodigo_Clicked(object? sender, EventArgs e)
     {
         var resultado = await _usuarioService.SolicitarRecuperacionPasswordAsync(txtEmail.Text);
-        await DisplayAlertAsync(resultado.Success ? "Revisá tu correo" : "No se pudo enviar", resultado.Message, "Aceptar");
+        await MueveDialog.MostrarAsync(
+            this,
+            resultado.Success ? "Revisá tu correo" : "No se pudo enviar",
+            resultado.Message,
+            resultado.Success ? TipoDialogoMueve.Exito : TipoDialogoMueve.Error);
     }
 
     private async void RestablecerPassword_Clicked(object? sender, EventArgs e)
     {
         if (txtPasswordNueva.Text != txtConfirmarPassword.Text)
         {
-            await DisplayAlertAsync("Contraseñas distintas", "La nueva contraseña y su confirmación deben coincidir.", "Aceptar");
+            await MueveDialog.MostrarAsync(this, "Contraseñas distintas", "La nueva contraseña y su confirmación deben coincidir.", TipoDialogoMueve.Advertencia);
             return;
         }
 
@@ -31,7 +35,11 @@ public partial class RecuperarPasswordPage : ContentPage
             txtCodigo.Text,
             txtPasswordNueva.Text);
 
-        await DisplayAlertAsync(resultado.Success ? "Contraseña actualizada" : "No se pudo actualizar", resultado.Message, "Aceptar");
+        await MueveDialog.MostrarAsync(
+            this,
+            resultado.Success ? "Contraseña actualizada" : "No se pudo actualizar",
+            resultado.Message,
+            resultado.Success ? TipoDialogoMueve.Exito : TipoDialogoMueve.Error);
         if (resultado.Success)
             await Navigation.PopAsync();
     }

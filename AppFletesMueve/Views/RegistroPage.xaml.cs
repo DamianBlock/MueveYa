@@ -26,7 +26,7 @@ namespace AppFletesMueve.Views
                 pickerTipoUsuario.SelectedItem is null)
             {
                 const string mensajeCampos = "Completá todos los campos para crear tu cuenta.";
-                await DisplayAlertAsync("MUEVE", mensajeCampos, "Aceptar");
+                await MueveDialog.MostrarAsync(this, "Completá tus datos", mensajeCampos, TipoDialogoMueve.Advertencia);
                 lblMensaje.Text = mensajeCampos;
                 return;
             }
@@ -46,10 +46,11 @@ namespace AppFletesMueve.Views
 
             if (registrado)
             {
-                await DisplayAlertAsync(
-                    "MUEVE",
+                await MueveDialog.MostrarAsync(
+                    this,
+                    "Cuenta creada",
                     "Tu cuenta se creó correctamente. Ya podés iniciar sesión.",
-                    "Aceptar");
+                    TipoDialogoMueve.Exito);
                 txtNombre.Text = "";
                 txtApellido.Text = "";
                 txtDni.Text = "";
@@ -63,10 +64,11 @@ namespace AppFletesMueve.Views
             else
             {
                 var mensaje = !string.IsNullOrWhiteSpace(error) ? error : "No se pudo conectar con el API.";
-                await DisplayAlertAsync(
-                    "MUEVE",
+                await MueveDialog.MostrarAsync(
+                    this,
+                    "No se pudo crear la cuenta",
                     mensaje,
-                    "Aceptar");
+                    TipoDialogoMueve.Error);
                 lblMensaje.Text = mensaje;
             }
         }
