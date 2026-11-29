@@ -19,7 +19,9 @@ namespace AppFletesMueve.Services
         {
             try
             {
-                var url = $"{OsrmBase}/route/v1/driving/{lon1.ToString(System.Globalization.CultureInfo.InvariantCulture)},{lat1.ToString(System.Globalization.CultureInfo.InvariantCulture)};{lon2.ToString(System.Globalization.CultureInfo.InvariantCulture)},{lat2.ToString(System.Globalization.CultureInfo.InvariantCulture)}?overview=full&geometries=polyline6";
+                // GeoJSON evita tener que decodificar una polyline manualmente y conserva
+                // todos los puntos de la ruta vial que devuelve OSRM.
+                var url = $"{OsrmBase}/route/v1/driving/{lon1.ToString(System.Globalization.CultureInfo.InvariantCulture)},{lat1.ToString(System.Globalization.CultureInfo.InvariantCulture)};{lon2.ToString(System.Globalization.CultureInfo.InvariantCulture)},{lat2.ToString(System.Globalization.CultureInfo.InvariantCulture)}?overview=full&geometries=geojson";
 
                 using var resp = await _http.GetAsync(url);
                 if (!resp.IsSuccessStatusCode) return null;
