@@ -11,6 +11,9 @@
     <AndroidManifestPlaceholders>googleMapsApiKey=$(MueveGoogleMapsAndroidKey)</AndroidManifestPlaceholders>
     <AndroidSigningKeyStore Condition="'$(MueveAndroidKeyStore)' != ''">$(MueveAndroidKeyStore)</AndroidSigningKeyStore><AndroidSigningStorePass Condition="'$(MueveAndroidStorePassword)' != ''">$(MueveAndroidStorePassword)</AndroidSigningStorePass><AndroidSigningKeyAlias Condition="'$(MueveAndroidKeyAlias)' != ''">$(MueveAndroidKeyAlias)</AndroidSigningKeyAlias><AndroidSigningKeyPass Condition="'$(MueveAndroidKeyPassword)' != ''">$(MueveAndroidKeyPassword)</AndroidSigningKeyPass>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and '$(TargetFramework)' == 'net10.0-android'">
+    <AndroidKeyStore>True</AndroidKeyStore>
+  </PropertyGroup>
   <Target Name="ValidateReleaseSecrets" BeforeTargets="SignAndroidPackage" Condition="'$(Configuration)' == 'Release' and '$(TargetFramework)' == 'net10.0-android'">
     <Error Condition="'$(MueveGoogleMapsAndroidKey)' == ''" Text="Falta MueveGoogleMapsAndroidKey para compilar Android Release." /><Error Condition="'$(MueveAndroidKeyStore)' == '' or '$(MueveAndroidStorePassword)' == '' or '$(MueveAndroidKeyAlias)' == '' or '$(MueveAndroidKeyPassword)' == ''" Text="Faltan propiedades de firma Android para compilar Release." />
   </Target>
