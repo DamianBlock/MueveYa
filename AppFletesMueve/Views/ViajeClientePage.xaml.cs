@@ -387,7 +387,9 @@ public partial class ViajeClientePage : ContentPage
         }
 
         var pin = Preferences.Get(clave, string.Empty);
-        panelPinSeguridad.IsVisible = solicitud.Estado == "Aceptada" && pin.Length == 3;
+        // El cliente necesita poder consultar el PIN antes de que el conductor
+        // llegue; se oculta únicamente al validarse, cancelarse o completarse.
+        panelPinSeguridad.IsVisible = pin.Length == 3;
         if (panelPinSeguridad.IsVisible)
             lblPinSeguridad.Text = pin;
     }
