@@ -178,6 +178,15 @@
                                                  ProgressColor="#2E7D32"
                                                  IsVisible="False"/>
 
+                                    <Button x:Name="btnNavegar"
+                                            Text="ABRIR NAVEGACIÓN"
+                                            BackgroundColor="#1565C0"
+                                            TextColor="White"
+                                            FontAttributes="Bold"
+                                            CornerRadius="12"
+                                            IsVisible="False"
+                                            Clicked="Navegar_Clicked"/>
+
                                     <Button x:Name="btnAccion"
                                             Text="ACEPTAR VIAJE"
                                             BackgroundColor="#E65100"

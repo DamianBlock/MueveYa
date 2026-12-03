@@ -702,6 +702,7 @@ public partial class HomeConductor : ContentPage
 
         lblContador.IsVisible = false;
         btnChatConductor.IsVisible = false;
+        btnNavegar.IsVisible = false;
         btnAccion.Text = "ACEPTAR VIAJE";
 
         try
@@ -736,22 +737,29 @@ public partial class HomeConductor : ContentPage
         {
             case "Aceptada":
                 lblTituloViaje.Text = "Dirigite al origen";
+                btnNavegar.Text = "NAVEGAR AL ORIGEN";
+                btnNavegar.IsVisible = true;
                 btnAccion.Text = "LLEGUÉ AL ORIGEN";
                 break;
             case "EnOrigen":
                 lblTituloViaje.Text = "Carga en el origen";
+                btnNavegar.IsVisible = false;
                 btnAccion.Text = "INICIAR VIAJE";
                 break;
             case "EnCurso":
                 lblTituloViaje.Text = "Viaje en curso";
+                btnNavegar.Text = "NAVEGAR AL DESTINO";
+                btnNavegar.IsVisible = true;
                 btnAccion.Text = "LLEGUÉ AL DESTINO";
                 break;
             case "EnDestino":
                 lblTituloViaje.Text = "Descarga en el destino";
+                btnNavegar.IsVisible = false;
                 btnAccion.Text = "FINALIZAR VIAJE";
                 break;
             default:
                 lblTituloViaje.Text = "Viaje";
+                btnNavegar.IsVisible = false;
                 btnAccion.Text = "ACTUALIZAR";
                 break;
         }
@@ -1062,6 +1070,23 @@ public partial class HomeConductor : ContentPage
     private async void CompletarPerfil_Clicked(object? sender, EventArgs e)
     {
         await Navigation.PushAsync(new CompletarPerfilConductorPage());
+    }
+
+    private async void Navegar_Clicked(object? sender, EventArgs e)
+    {
+        var viaje = _solicitudEnCurso;
+        if (viaje == null)
+            return;
+
+        var (latitud, longitud) = viaje.Estado == "Aceptada"
+            ? (viaje.LatitudOrigen, viaje.LongitudOrigen)
+            : (viaje.LatitudDestino, viaje.LongitudDestino);
+
+        var destino = FormattableString.Invariant($"{latitud},{longitud}");
+        var url = $"https://www.google.com/maps/dir/?api=1&destination={destino}&travelmode=driving";
+
+        if (!await Launcher.Default.OpenAsync(new Uri(url)))
+            await MostrarDialogoAsync("No se pudo abrir Maps", "Instalá o actualizá Google Maps para iniciar la navegación.", TipoDialogoMueve.Advertencia);
     }
 
     // Botón principal: acepta un viaje pendiente o avanza a la siguiente etapa del viaje en curso
